@@ -826,12 +826,17 @@
     const pickup = document.getElementById("edit-dates-pickup").value;
     const dropoff = document.getElementById("edit-dates-dropoff").value;
     if (!pickup || !dropoff || pickup > dropoff) { alert("Please enter valid dates — pickup must be before dropoff."); return; }
+    const btn = e.target.querySelector("button[type=submit]");
+    btn.textContent = "Saving…"; btn.disabled = true;
     try {
       await callApi({ action: "update-dates", bookingId: id, pickup, dropoff });
       document.getElementById("edit-dates-modal").style.display = "none";
-      loadBookings();
-    } catch (e) {
-      alert("Error: " + e.message);
+      await loadBookings();
+      alert("Dates updated — " + id + "\nPickup: " + pickup + "\nDropoff: " + dropoff);
+    } catch (err) {
+      alert("Failed to update dates: " + err.message);
+    } finally {
+      btn.textContent = "Save dates"; btn.disabled = false;
     }
   });
 
