@@ -767,6 +767,7 @@
         "<button onclick=\"sendAgreement('" + b.id + "');closeDrops()\"><span class='dot' style='background:#6b3fa0'></span>Copy agreement link</button>" +
         "<button onclick=\"sendPhotoLink('" + b.id + "','pickup');closeDrops()\"><span class='dot' style='background:#0e7490'></span>Copy pickup photo link</button>" +
         "<button onclick=\"sendPhotoLink('" + b.id + "','return');closeDrops()\"><span class='dot' style='background:#065f46'></span>Copy return photo link</button>" +
+        "<button onclick=\"editDates('" + b.id + "','" + b.pickup + "','" + b.dropoff + "');closeDrops()\"><span class='dot' style='background:#d97706'></span>Edit dates</button>" +
         cancelItem +
         "</div></div>";
       return "<tr>" +
@@ -807,6 +808,32 @@
       alert("Error: " + e.message);
     }
   }
+
+  function editDates(id, currentPickup, currentDropoff) {
+    document.getElementById("edit-dates-id").value = id;
+    document.getElementById("edit-dates-pickup").value = currentPickup ? currentPickup.substring(0, 10) : "";
+    document.getElementById("edit-dates-dropoff").value = currentDropoff ? currentDropoff.substring(0, 10) : "";
+    document.getElementById("edit-dates-modal").style.display = "flex";
+  }
+
+  document.getElementById("edit-dates-cancel").addEventListener("click", function() {
+    document.getElementById("edit-dates-modal").style.display = "none";
+  });
+
+  document.getElementById("edit-dates-form").addEventListener("submit", async function(e) {
+    e.preventDefault();
+    const id = document.getElementById("edit-dates-id").value;
+    const pickup = document.getElementById("edit-dates-pickup").value;
+    const dropoff = document.getElementById("edit-dates-dropoff").value;
+    if (!pickup || !dropoff || pickup > dropoff) { alert("Please enter valid dates — pickup must be before dropoff."); return; }
+    try {
+      await callApi({ action: "update-dates", bookingId: id, pickup, dropoff });
+      document.getElementById("edit-dates-modal").style.display = "none";
+      loadBookings();
+    } catch (e) {
+      alert("Error: " + e.message);
+    }
+  });
 
   async function cancelBooking(id) {
     if (!confirm("Cancel booking " + id + "? This will release any card authorization and cannot be undone.")) return;
@@ -1173,5 +1200,27 @@
       "<div class='fc-cal-tile'><div class='s-label'>Enclosed</div><div class='s-val ec'>"+enclosedDays+" days</div><div class='s-sub'>"+eutil+"% · $"+(enclosedDays*FC_RATES.enclosed).toLocaleString()+" rev</div></div>";
   }
 </script>
+
+<!-- Edit Dates Modal -->
+<div id="edit-dates-modal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:1000;align-items:center;justify-content:center;padding:16px;">
+  <div style="background:#fff;padding:32px;max-width:400px;width:100%;box-shadow:0 8px 32px rgba(0,0,0,.2);">
+    <div style="font:700 15px/1 'Inter',sans-serif;color:#262626;margin-bottom:20px;">Edit Booking Dates</div>
+    <form id="edit-dates-form">
+      <input type="hidden" id="edit-dates-id">
+      <div style="margin-bottom:16px;">
+        <label style="display:block;font:700 11px/1 'Inter',sans-serif;letter-spacing:1.5px;text-transform:uppercase;color:#262626;margin-bottom:8px;">Pickup date</label>
+        <input type="date" id="edit-dates-pickup" required style="width:100%;height:44px;padding:0 12px;border:1px solid #e6e6e6;font:400 14px/1 'Inter',sans-serif;color:#262626;box-sizing:border-box;outline:none;">
+      </div>
+      <div style="margin-bottom:24px;">
+        <label style="display:block;font:700 11px/1 'Inter',sans-serif;letter-spacing:1.5px;text-transform:uppercase;color:#262626;margin-bottom:8px;">Dropoff date</label>
+        <input type="date" id="edit-dates-dropoff" required style="width:100%;height:44px;padding:0 12px;border:1px solid #e6e6e6;font:400 14px/1 'Inter',sans-serif;color:#262626;box-sizing:border-box;outline:none;">
+      </div>
+      <div style="display:flex;gap:10px;">
+        <button type="submit" style="flex:1;height:44px;background:#1568be;color:#fff;border:0;font:700 13px/1 'Inter',sans-serif;cursor:pointer;">Save dates</button>
+        <button type="button" id="edit-dates-cancel" style="flex:1;height:44px;background:#f4f6f9;color:#262626;border:1px solid #e6e6e6;font:700 13px/1 'Inter',sans-serif;cursor:pointer;">Cancel</button>
+      </div>
+    </form>
+  </div>
+</div>
 </body>
 </html>

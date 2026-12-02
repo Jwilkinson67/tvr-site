@@ -671,5 +671,17 @@ exports.handler = async (event) => {
     return ok({ success: true, path });
   }
 
+  if (body.action === "update-dates") {
+    const { bookingId, pickup, dropoff } = body;
+    if (!bookingId || !pickup || !dropoff) return err(400, "bookingId, pickup, and dropoff are required.");
+    if (pickup > dropoff) return err(400, "Pickup must be before dropoff.");
+
+    const { error: updateErr } = await supabase
+      .from("bookings").update({ pickup, dropoff }).eq("id", bookingId);
+    if (updateErr) { console.error("Supabase update error:", updateErr); return err(500, "Could not update booking."); }
+
+    return ok({ success: true, bookingId, pickup, dropoff });
+  }
+
   return err(400, `Unknown action: ${body.action}`);
 };
