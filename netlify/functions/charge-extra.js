@@ -676,9 +676,26 @@ exports.handler = async (event) => {
     if (!bookingId || !pickup || !dropoff) return err(400, "bookingId, pickup, and dropoff are required.");
     if (pickup > dropoff) return err(400, "Pickup must be before dropoff.");
 
+    const { data: booking, error: lookupErr } = await supabase
+      .from("bookings").select("customer_phone, customer_name, trailer_name").eq("id", bookingId).single();
+    if (lookupErr || !booking) return err(404, "Booking not found.");
+
     const { error: updateErr } = await supabase
       .from("bookings").update({ pickup, dropoff }).eq("id", bookingId);
     if (updateErr) { console.error("Supabase update error:", updateErr); return err(500, "Could not update booking."); }
+
+    if (booking.customer_phone) {
+      const fmtDate = d => new Date(d + "T12:00:00").toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" });
+      const smsBody = `Tennessee Valley Rentals: Your rental dates have been updated.\n\nPickup: ${fmtDate(pickup)}\nReturn: ${fmtDate(dropoff)}\n\nQuestions? Reply or call us anytime.`;
+      try {
+        const twilio = require("twilio");
+        await twilio(process.env.TWILIO_ACCOUNT_SID, process.env.TWILIO_AUTH_TOKEN).messages.create({
+          from: process.env.TWILIO_PHONE_NUMBER,
+          to: booking.customer_phone,
+          body: smsBody,
+        });
+      } catch (smsErr) { console.error("Date change SMS failed:", smsErr); }
+    }
 
     return ok({ success: true, bookingId, pickup, dropoff });
   }
