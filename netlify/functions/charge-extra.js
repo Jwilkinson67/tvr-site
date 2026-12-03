@@ -680,9 +680,10 @@ exports.handler = async (event) => {
       .from("bookings").select("customer_phone, customer_name, trailer_name").eq("id", bookingId).single();
     if (lookupErr || !booking) return err(404, "Booking not found.");
 
-    const { error: updateErr } = await supabase
-      .from("bookings").update({ pickup, dropoff }).eq("id", bookingId);
-    if (updateErr) { console.error("Supabase update error:", updateErr); return err(500, "Could not update booking."); }
+    const { data: updateData, error: updateErr } = await supabase
+      .from("bookings").update({ pickup, dropoff }).eq("id", bookingId).select();
+    console.log("update-dates result:", JSON.stringify({ bookingId, pickup, dropoff, updateData, updateErr }));
+    if (updateErr) { console.error("Supabase update error:", updateErr); return err(500, "Could not update booking: " + updateErr.message); }
 
     if (booking.customer_phone) {
       const fmtDate = d => new Date(d + "T12:00:00").toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" });
