@@ -1,0 +1,63 @@
+# Tennessee Valley Rentals
+
+> Locally and family-owned trailer rental company based in Ooltewah, TN, serving Chattanooga and the surrounding Tennessee Valley area. Founded by Julian Wilkinson, a former firefighter. Online reservations, lockbox pickup, and personal customer service from the owner.
+
+## Business
+
+- **Legal name**: Tennessee Valley Rentals LLC
+- **Website**: https://rentwithtvr.com
+- **Phone**: (423) 395-1377
+- **Email**: info@rentwithtvr.com
+- **Location**: Ooltewah, TN
+- **Service area**: Chattanooga, Ooltewah, Cleveland, Hixson, Dalton GA, Ringgold GA, and surrounding areas
+- **Owner**: Julian Wilkinson (former firefighter)
+
+## Trailers Available
+
+### Enclosed Cargo Trailer
+- 7ft x 14ft, 6,000 lb GVWR
+- Weather-protected enclosed trailer
+- Includes: straps, dolly, adjustable hitch
+- Best for: moving, storage, weather-sensitive cargo
+
+### Car Hauler / Equipment Trailer
+- 7ft x 20ft, 9,000 lb capacity
+- Open-deck with loading ramps
+- Includes: 12K winch, toolbox with straps, roadside kit
+- Best for: vehicle transport, ATVs, equipment, project hauls
+
+## Pricing
+
+- Enclosed Cargo: $110/day
+- Car Hauler: $90/day
+- Weekly rates available
+- 9.25% Tennessee sales tax applies
+- Refundable security deposit required at booking
+- Brake controller rental: $10 (if customer's vehicle lacks a built-in trailer brake controller)
+
+## Booking Process
+
+1. Reserve online at rentwithtvr.com/book
+2. Upload driver's license and insurance card
+3. Sign digital rental agreement
+4. Card authorized (not charged) until owner approves
+5. Owner approves booking and sends pickup instructions
+6. Customer picks up using lockbox code
+7. Photos required at pickup and return
+8. Deposit refunded after return
+
+## Requirements
+
+- 2-5/16 inch hitch ball (or use TVR's)
+- 7-way trailer plug
+- Built-in trailer brake controller (Tennessee law requires brakes on trailers over 1,500 lbs; both TVR trailers exceed this threshold)
+- Valid driver's license and insurance
+
+## Pages
+
+- [Home](https://rentwithtvr.com): Trailer selection, pricing, reviews, FAQ
+- [Book](https://rentwithtvr.com/book): Online reservation form
+- [About Us](https://rentwithtvr.com/aboutus): Owner background and company story
+- [How To](https://rentwithtvr.com/howto): How to secure a vehicle for transport
+- [Car Hauler](https://rentwithtvr.com/car-hauler-rental): Car hauler detail page
+- [Enclosed Trailer](https://rentwithtvr.com/enclosed-cargo-trailer-rental): Enclosed trailer detail page
