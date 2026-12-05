@@ -447,6 +447,10 @@
   const API = "/.netlify/functions/charge-extra";
   let adminSecret = "";
 
+  // Fleet calendar state — declared here so they're available before showApp() runs
+  let fcSpans = [];
+  let fcCur   = { y: new Date().getFullYear(), m: new Date().getMonth() };
+
   function getSecret() { return sessionStorage.getItem("tvr_admin_secret") || ""; }
   function setSecret(s) { sessionStorage.setItem("tvr_admin_secret", s); adminSecret = s; }
   function logout() { sessionStorage.removeItem("tvr_admin_secret"); location.reload(); }
@@ -1086,8 +1090,6 @@
   }
 
   // ── Fleet Calendar ──────────────────────────────────────────────────────
-  let fcSpans = [];
-  let fcCur   = { y: new Date().getFullYear(), m: new Date().getMonth() };
   const FC_MONTHS = ["January","February","March","April","May","June","July","August","September","October","November","December"];
   const FC_RATES  = { hauler: 90, enclosed: 110 };
 
