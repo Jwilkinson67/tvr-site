@@ -1128,12 +1128,14 @@
   }
 
   async function loadFleetCalendar() {
+    renderFleetCalendar(); // show month label immediately
     const statusEl = document.getElementById("fc-status");
     statusEl.className = "alert alert-info"; statusEl.textContent = "Loading..."; statusEl.style.display = "block";
     try {
       const res = await fetch("/.netlify/functions/fleet-calendar", { headers: { "x-admin-secret": adminSecret } });
-      if (!res.ok) throw new Error("HTTP " + res.status);
-      const rows = await res.json();
+      const text = await res.text();
+      if (!res.ok) throw new Error("HTTP " + res.status + " — " + text.slice(0, 200));
+      const rows = JSON.parse(text);
       const today = new Date().toISOString().substring(0,10);
       fcSpans = [];
       rows.forEach(function(b) {
@@ -1147,7 +1149,8 @@
       statusEl.style.display = "none";
       renderFleetCalendar();
     } catch(err) {
-      statusEl.className = "alert alert-error"; statusEl.textContent = "Error: " + err.message;
+      statusEl.className = "alert alert-error"; statusEl.style.display = "block";
+      statusEl.textContent = "Calendar error: " + (err.message || String(err));
     }
   }
 
