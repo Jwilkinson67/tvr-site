@@ -450,6 +450,8 @@
   // Fleet calendar state — declared here so they're available before showApp() runs
   let fcSpans = [];
   let fcCur   = { y: new Date().getFullYear(), m: new Date().getMonth() };
+  const FC_MONTHS = ["January","February","March","April","May","June","July","August","September","October","November","December"];
+  const FC_RATES  = { hauler: 90, enclosed: 110 };
 
   function getSecret() { return sessionStorage.getItem("tvr_admin_secret") || ""; }
   function setSecret(s) { sessionStorage.setItem("tvr_admin_secret", s); adminSecret = s; }
@@ -1090,9 +1092,6 @@
   }
 
   // ── Fleet Calendar ──────────────────────────────────────────────────────
-  const FC_MONTHS = ["January","February","March","April","May","June","July","August","September","October","November","December"];
-  const FC_RATES  = { hauler: 90, enclosed: 110 };
-
   function fcPad(n) { return String(n).padStart(2,"0"); }
   function fcDkey(d) { return d.getFullYear()+"-"+fcPad(d.getMonth()+1)+"-"+fcPad(d.getDate()); }
 
