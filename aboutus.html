@@ -107,10 +107,11 @@
 
     /* Hero photo */
     .hero {
-      position: relative; background: #fff;
+      position: relative; background: #fff; max-height: 380px; overflow: hidden;
     }
     .hero img {
-      width: 100%; height: auto; display: block;
+      width: 100%; height: auto; display: block; max-height: 380px;
+      object-fit: contain; object-position: center center;
     }
     .hero-bar {
       position: absolute; top: 0; left: 0;
