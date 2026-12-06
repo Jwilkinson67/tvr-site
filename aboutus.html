@@ -107,11 +107,10 @@
 
     /* Hero photo */
     .hero {
-      position: relative; height: 260px; overflow: hidden; background: #fff;
+      position: relative; background: #fff;
     }
     .hero img {
-      width: 100%; height: 100%;
-      object-fit: cover; object-position: center 55%;
+      width: 100%; height: auto; display: block;
     }
     .hero-bar {
       position: absolute; top: 0; left: 0;
@@ -124,7 +123,16 @@
     }
     .content-inner {
       max-width: 720px; margin-inline: auto;
-      padding: 72px 24px 80px;
+      padding: 0 24px 80px;
+      position: relative;
+    }
+    .content-card {
+      background: #fff;
+      box-shadow: 0 8px 40px rgba(0,0,0,0.13);
+      padding: 48px;
+      margin-top: -100px;
+      position: relative;
+      z-index: 10;
     }
     .heading-row {
       display: flex; align-items: center; gap: 16px; margin-bottom: 32px;
@@ -225,8 +233,8 @@
       .nav { height: 60px; padding: 0 16px; }
       .nav-brand-name { font-size: 15px; }
       .llc { display: none; }
-      .hero { height: 260px; }
-      .content-inner { padding: 52px 24px 64px; }
+      .content-card { padding: 32px 24px; margin-top: -48px; }
+      .content-inner { padding: 0 16px 64px; }
       .content h1 { font-size: 26px; }
       .tagline { font-size: 16px; }
       .cta-band h2 { font-size: 24px; }
@@ -270,22 +278,24 @@
   <!-- Content -->
   <section class="content">
   <div class="content-inner">
-    <div class="heading-row">
-      <div class="accent-bar"></div>
-      <h1>About TVR</h1>
-    </div>
+    <div class="content-card">
+      <div class="heading-row">
+        <div class="accent-bar"></div>
+        <h1>About TVR</h1>
+      </div>
 
-    <p>My name is Julian, and I'm the owner of Tennessee Valley Rentals (TVR), a family-owned small business proudly serving Chattanooga and the surrounding areas.</p>
-    <p>I started TVR with a simple goal: to provide high-quality equipment backed by exceptional customer service.</p>
-    <p>As a former firefighter, I understand the importance of safety, reliability, and attention to detail. I personally inspect our equipment before every rental to make sure it's safe, dependable, and ready to serve you.</p>
-    <p>When you call or text TVR, you'll always hear directly from me. I believe in providing personal, dependable customer service and making sure every customer has a great experience.</p>
-    <p>We strive to make every rental experience simple and hassle-free. We're proud to serve our community and look forward to growing alongside it.</p>
+      <p>My name is Julian, and I'm the owner of Tennessee Valley Rentals (TVR), a family-owned small business proudly serving Chattanooga and the surrounding areas.</p>
+      <p>I started TVR with a simple goal: to provide high-quality equipment backed by exceptional customer service.</p>
+      <p>As a former firefighter, I understand the importance of safety, reliability, and attention to detail. I personally inspect our equipment before every rental to make sure it's safe, dependable, and ready to serve you.</p>
+      <p>When you call or text TVR, you'll always hear directly from me. I believe in providing personal, dependable customer service and making sure every customer has a great experience.</p>
+      <p>We strive to make every rental experience simple and hassle-free. We're proud to serve our community and look forward to growing alongside it.</p>
 
-    <p class="sign-off"><strong>Haul With Confidence. Haul With TVR.</strong></p>
+      <p class="sign-off"><strong>Haul With Confidence. Haul With TVR.</strong></p>
 
-    <div class="verse-block">
-      <blockquote>"Commit to the Lord whatever you do, and he will establish your plans."</blockquote>
-      <cite>Proverbs 16:3</cite>
+      <div class="verse-block">
+        <blockquote>"Commit to the Lord whatever you do, and he will establish your plans."</blockquote>
+        <cite>Proverbs 16:3</cite>
+      </div>
     </div>
   </div>
   </section>
