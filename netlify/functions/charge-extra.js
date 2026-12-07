@@ -720,12 +720,9 @@ exports.handler = async (event) => {
     const fmtTime = t => { if (!t) return ""; const [h, m] = t.split(":"); const hr = parseInt(h, 10); return `${hr > 12 ? hr - 12 : hr || 12}:${m} ${hr >= 12 ? "PM" : "AM"}`; };
     const trailerLabel = trailerId === "hauler" ? "Car Hauler" : trailerId === "cargo" ? "Enclosed Cargo Trailer" : trailerId;
 
-    const exp = (Date.now() + 12 * 60 * 60 * 1000).toString();
-    const tok = crypto
-      .createHmac("sha256", process.env.BOOKING_SECRET || "dev-secret")
-      .update(`admin-invite:${trailerId}:${pickup}:${dropoff}:${exp}`)
-      .digest("hex");
-    const urlFields = { admin: "1", exp, tok, name, phone, email, trailer: trailerId, pickup, dropoff };
+    const exp = (Date.now() + 7 * 24 * 60 * 60 * 1000).toString(); // 7-day expiry
+    const urlFields = { admin: "1", exp, name, phone, email, trailer: trailerId, pickup, dropoff };
+    if (process.env.ADMIN_COUPON_CODE) urlFields.coupon = process.env.ADMIN_COUPON_CODE;
     if (tow) urlFields.tow = tow;
     if (pickupTime)  urlFields.pickupTime  = pickupTime;
     if (dropoffTime) urlFields.dropoffTime = dropoffTime;
@@ -740,7 +737,7 @@ exports.handler = async (event) => {
     // SMS
     try {
       const twilio = require("twilio");
-      const smsBody = `Hi ${name.split(" ")[0]}! Julian at Tennessee Valley Rentals has set up a rental for you.\n\n${trailerLabel}\nPickup: ${pickupLabel}\nReturn: ${dropoffLabel}\n\nThis reservation expires in 12 hours — complete your booking here:\n${bookingLink}`;
+      const smsBody = `Hi ${name.split(" ")[0]}! Julian at Tennessee Valley Rentals has set up a rental for you.\n\n${trailerLabel}\nPickup: ${pickupLabel}\nReturn: ${dropoffLabel}\n\nComplete your booking here:\n${bookingLink}`;
       await twilio(process.env.TWILIO_ACCOUNT_SID, process.env.TWILIO_AUTH_TOKEN).messages.create({
         from: process.env.TWILIO_PHONE_NUMBER,
         to: phone,
@@ -757,7 +754,7 @@ exports.handler = async (event) => {
 <div style="font-family:Arial,sans-serif;max-width:600px;margin:0 auto;padding:32px 24px;color:#1a1a1a;">
   <img src="https://rentwithtvr.com/assets/tvr-logo-footer.png" alt="Tennessee Valley Rentals" style="height:48px;margin-bottom:24px;">
   <h2 style="margin:0 0 8px;">Your rental is ready to book</h2>
-  <p style="color:#555;margin:0 0 24px;">Hi ${name.split(" ")[0]}, Julian has set up a rental reservation for you. Click below to complete your booking — <strong>this reservation expires in 12 hours.</strong></p>
+  <p style="color:#555;margin:0 0 24px;">Hi ${name.split(" ")[0]}, Julian has set up a rental reservation for you. Click below to complete your booking.</p>
   <table style="width:100%;border-collapse:collapse;margin-bottom:24px;">
     <tr><td style="padding:10px 14px;border:1px solid #e6e6e6;font-weight:700;background:#f9f9f9;">Trailer</td><td style="padding:10px 14px;border:1px solid #e6e6e6;">${trailerLabel}</td></tr>
     <tr><td style="padding:10px 14px;border:1px solid #e6e6e6;font-weight:700;background:#f9f9f9;">Pickup</td><td style="padding:10px 14px;border:1px solid #e6e6e6;">${pickupLabel}</td></tr>

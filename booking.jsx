@@ -2187,8 +2187,7 @@ function StepInviteComplete({ state, setState, onNext }) {
     setProcessing(true);
     setBookingError(null);
     const _p = new URLSearchParams(window.location.search);
-    const adminToken = _p.get('tok');
-    const adminExp   = _p.get('exp');
+    const couponCode = _p.get('coupon');
     const fleetT2    = (window.TVR_CONTENT?.fleet || []).find(x => x.id === state.trailerId);
     const trailer    = TRAILERS[state.trailerId];
     const days       = state.days || 1;
@@ -2207,12 +2206,11 @@ function StepInviteComplete({ state, setState, onNext }) {
           dropoff:  state.dropoff,
           days,
           paymentMethodId: "COUPON-FREE",
+          couponCode,
           rentalAmount:    rental,
           taxAmount:       tax,
           depositAmount:   deposit,
           totalAmount:     0,
-          adminToken,
-          adminExp,
           sessionId: state.sessionId,
           docPaths:  state.docPaths || {},
           customer: {
