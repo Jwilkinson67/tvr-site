@@ -83,7 +83,7 @@
       // Pre-fill from URL params (used by admin booking invites)
       const _p = new URLSearchParams(window.location.search);
       const _days = (_p.get('pickup') && _p.get('dropoff'))
-        ? Math.max(1, Math.round((new Date(_p.get('dropoff')) - new Date(_p.get('pickup'))) / 86400000))
+        ? Math.max(1, Math.ceil((new Date(_p.get('dropoff') + 'T' + (_p.get('dropoffTime') || '09:00')) - new Date(_p.get('pickup') + 'T' + (_p.get('pickupTime') || '09:00'))) / 86400000))
         : 1;
 
       const initial = {
