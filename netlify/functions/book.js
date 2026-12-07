@@ -314,21 +314,23 @@ exports.handler = async (event) => {
     }
     if (pickup > dropoff) return err(400, "Pickup must be before dropoff.");
 
-    // Authoritative conflict check (manual-pending rows expire after 12h)
-    const manualExpiry = new Date(Date.now() - 12 * 60 * 60 * 1000).toISOString();
-    const { data: conflicts, error: conflictErr } = await supabase
-      .from("bookings")
-      .select("pickup, dropoff")
-      .in("trailer_id", linkedIds(trailerId))
-      .lte("pickup", dropoff)
-      .gte("dropoff", pickup)
-      .not("status", "in", '("cancelled","declined","completed","manual-expired")')
-      .neq("payment_intent_id", "COUPON-FREE")
-      .or(`status.neq.manual-pending,created_at.gt.${manualExpiry}`);
+    // Admin invite bookings skip the conflict check — owner chose the dates deliberately.
+    if (!couponValid) {
+      const manualExpiry = new Date(Date.now() - 12 * 60 * 60 * 1000).toISOString();
+      const { data: conflicts, error: conflictErr } = await supabase
+        .from("bookings")
+        .select("pickup, dropoff")
+        .in("trailer_id", linkedIds(trailerId))
+        .lte("pickup", dropoff)
+        .gte("dropoff", pickup)
+        .not("status", "in", '("cancelled","declined","completed","manual-expired")')
+        .neq("payment_intent_id", "COUPON-FREE")
+        .or(`status.neq.manual-pending,created_at.gt.${manualExpiry}`);
 
-    if (conflictErr) { console.error("Conflict check error:", conflictErr); return err(500, "Could not verify availability."); }
-    if (conflicts && conflicts.length > 0) {
-      return err(409, `That trailer is already booked for those dates (${conflicts[0].pickup} – ${conflicts[0].dropoff}).`);
+      if (conflictErr) { console.error("Conflict check error:", conflictErr); return err(500, "Could not verify availability."); }
+      if (conflicts && conflicts.length > 0) {
+        return err(409, `That trailer is already booked for those dates (${conflicts[0].pickup} – ${conflicts[0].dropoff}).`);
+      }
     }
 
     // Skip Stripe entirely for $0 coupon bookings
