@@ -2178,6 +2178,68 @@ function StepInviteComplete({ state, setState, onNext }) {
 
   const valid = docsValid && agreementDone;
 
+  const [processing, setProcessing] = React.useState(false);
+  const [bookingError, setBookingError] = React.useState(null);
+
+  async function handleSubmit() {
+    setProcessing(true);
+    setBookingError(null);
+    const _p = new URLSearchParams(window.location.search);
+    const adminToken = _p.get('tok');
+    const adminExp   = _p.get('exp');
+    const fleetT2    = (window.TVR_CONTENT?.fleet || []).find(x => x.id === state.trailerId);
+    const trailer    = TRAILERS[state.trailerId];
+    const days       = state.days || 1;
+    const rental     = trailer ? calcRental(trailer, days) : 0;
+    const tax        = Math.round(rental * 0.0925);
+    const deposit    = fleetT2?.deposit || 200;
+    try {
+      const res = await fetch("/.netlify/functions/book", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "book",
+          trailerId:    state.trailerId,
+          trailerName:  fleetT2?.name || state.trailerId,
+          pickup:   state.pickup,
+          dropoff:  state.dropoff,
+          days,
+          paymentMethodId: "COUPON-FREE",
+          rentalAmount:    rental,
+          taxAmount:       tax,
+          depositAmount:   deposit,
+          totalAmount:     0,
+          adminToken,
+          adminExp,
+          sessionId: state.sessionId,
+          docPaths:  state.docPaths || {},
+          customer: {
+            name:      state.name,
+            email:     state.email,
+            phone:     state.phone,
+            tow:       state.tow,
+            hitch:     state.hitch,
+            purpose:   state.purpose,
+            pickupNote: `Pickup ${fmtTime(state.pickupTime || DEFAULT_PICKUP_TIME)} · Return ${fmtTime(state.dropoffTime || DEFAULT_PICKUP_TIME)}`,
+            signature: state.signature,
+            marketingOptIn: false,
+          },
+        }),
+      });
+      const result = await res.json();
+      if (!result.success) {
+        setBookingError(result.error || "Booking failed. Please try again.");
+        setProcessing(false);
+        return;
+      }
+      setState(s => ({ ...s, bookingId: result.bookingId }));
+      onNext();
+    } catch {
+      setBookingError("Could not connect. Please try again.");
+      setProcessing(false);
+    }
+  }
+
   return (
     <StepShell title="Review & sign to continue" kicker="STEP 1 · YOUR RESERVATION">
 
@@ -2309,11 +2371,16 @@ function StepInviteComplete({ state, setState, onNext }) {
       </label>
 
       <div style={{ borderTop: "1px solid #e6e6e6", paddingTop: 24 }}>
-        <BkButton onClick={onNext} disabled={!valid} full={isMobile}>Continue to payment →</BkButton>
-        {!valid && (
+        <BkButton onClick={handleSubmit} disabled={!valid || processing} full={isMobile}>
+          {processing ? "Submitting…" : "Complete Booking →"}
+        </BkButton>
+        {!valid && !processing && (
           <div style={{ marginTop: 10, font: '300 13px/1.4 "Inter", sans-serif', color: "#9a9a9a" }}>
             {!docsValid ? "Upload both documents to continue." : !scrolledThrough ? "Scroll through the agreement to unlock your signature." : "Sign and check the box to continue."}
           </div>
+        )}
+        {bookingError && (
+          <div style={{ marginTop: 10, font: '300 13px/1.4 "Inter", sans-serif', color: "#dc2626" }}>{bookingError}</div>
         )}
       </div>
     </StepShell>

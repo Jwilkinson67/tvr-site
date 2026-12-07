@@ -567,6 +567,7 @@ exports.handler = async (event) => {
       .from("bookings")
       .select("id, trailer_name, customer_name, customer_email, customer_phone, pickup, dropoff, total_charged, deposit_amount, rental_amount, tax_amount, status, stripe_customer_id, stripe_payment_method_id")
       .not("status", "eq", "manual-expired")
+      .neq("payment_intent_id", "COUPON-FREE")
       .order("pickup", { ascending: false })
       .limit(200);
     if (error) { console.error("Supabase list error:", error); return err(500, "Could not load bookings."); }
@@ -720,7 +721,11 @@ exports.handler = async (event) => {
     const trailerLabel = trailerId === "hauler" ? "Car Hauler" : trailerId === "cargo" ? "Enclosed Cargo Trailer" : trailerId;
 
     const exp = (Date.now() + 12 * 60 * 60 * 1000).toString();
-    const urlFields = { admin: "1", exp, name, phone, email, trailer: trailerId, pickup, dropoff };
+    const tok = crypto
+      .createHmac("sha256", process.env.BOOKING_SECRET || "dev-secret")
+      .update(`admin-invite:${trailerId}:${pickup}:${dropoff}:${exp}`)
+      .digest("hex");
+    const urlFields = { admin: "1", exp, tok, name, phone, email, trailer: trailerId, pickup, dropoff };
     if (tow) urlFields.tow = tow;
     if (pickupTime)  urlFields.pickupTime  = pickupTime;
     if (dropoffTime) urlFields.dropoffTime = dropoffTime;

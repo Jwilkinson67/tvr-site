@@ -64,14 +64,14 @@
 
     const STEPS_EN        = ["Trailer", "Info & Docs", "Sign & Pay", "Done"];
     const STEPS_ES        = ["Remolque", "Info y Docs", "Firmar y Pagar", "Listo"];
-    const STEPS_INVITE_EN = ["Review & Sign", "Payment", "Done"];
+    const STEPS_INVITE_EN = ["Review & Sign", "Done"];
 
     function App() {
       const C = window.TVR_CONTENT.booking;
       const {
         LangContext, TopBar, Stepper, OrderSummary,
         StepTrailerDates, StepCustomerDocs, StepAgreementPay, StepDone,
-        StepInviteComplete, StepPayment,
+        StepInviteComplete,
       } = window.BK;
 
       const [lang, setLang] = useState("en");
@@ -111,7 +111,7 @@
       const isAdminInvite = _p.get('admin') === '1';
       const STEPS = isAdminInvite ? STEPS_INVITE_EN : (lang === "es" ? STEPS_ES : STEPS_EN);
       const STEP_COMPS = isAdminInvite
-        ? [StepInviteComplete, StepPayment, StepDone]
+        ? [StepInviteComplete, StepDone]
         : [StepTrailerDates, StepCustomerDocs, StepAgreementPay, StepDone];
 
       const goNext = () => { setStep(s => Math.min(STEPS.length - 1, s + 1)); window.scrollTo(0, 0); };

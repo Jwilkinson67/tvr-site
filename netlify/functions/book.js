@@ -273,6 +273,7 @@ exports.handler = async (event) => {
       .in("trailer_id", linkedIds(trailerId))
       .gte("dropoff", today)
       .not("status", "in", '("cancelled","declined","completed","manual-expired")')
+      .neq("payment_intent_id", "COUPON-FREE")
       .or(`status.neq.manual-pending,created_at.gt.${manualExpiry}`);
     if (error) { console.error("Supabase availability error:", error); return err(500, "Could not load availability."); }
     return ok({ bookings: data || [] });
@@ -284,14 +285,34 @@ exports.handler = async (event) => {
       trailerId, trailerName, pickup, dropoff, days,
       paymentMethodId, rentalAmount, taxAmount, depositAmount, totalAmount, couponCode,
       sessionId, docPaths,
+      adminToken, adminExp,
       customer,
     } = body;
+
+    // Admin invite token: a time-limited HMAC signed when the invite link was generated.
+    // This lets invite bookings go through as COUPON-FREE without exposing the admin coupon code.
+    let adminInviteValid = false;
+    if (adminToken && adminExp) {
+      const expectedTok = crypto
+        .createHmac("sha256", process.env.BOOKING_SECRET || "dev-secret")
+        .update(`admin-invite:${trailerId}:${pickup}:${dropoff}:${adminExp}`)
+        .digest("hex");
+      if (adminToken === expectedTok && Date.now() <= parseInt(adminExp, 10)) {
+        adminInviteValid = true;
+      }
+    }
 
     // Admin coupon overrides charge to $0 and skips Stripe entirely.
     // Percent coupons are recomputed here (not trusted from the client) so a
     // discount can never bleed into tax or the deposit.
     const coupon = getCoupon(couponCode, days);
-    const couponValid = coupon?.type === "free";
+    const couponValid = adminInviteValid || coupon?.type === "free";
+
+    // If the client sent COUPON-FREE as paymentMethod but we couldn't verify the invite token,
+    // reject early with a clear message instead of a confusing Stripe error.
+    if (!couponValid && paymentMethodId === "COUPON-FREE") {
+      return err(401, "This invite link has expired or is invalid. Please ask TVR to send a new booking link.");
+    }
 
     let computedRental = rentalAmount || 0;
     let computedTax    = taxAmount || 0;
@@ -322,6 +343,7 @@ exports.handler = async (event) => {
       .lte("pickup", dropoff)
       .gte("dropoff", pickup)
       .not("status", "in", '("cancelled","declined","completed","manual-expired")')
+      .neq("payment_intent_id", "COUPON-FREE")
       .or(`status.neq.manual-pending,created_at.gt.${manualExpiry}`);
 
     if (conflictErr) { console.error("Conflict check error:", conflictErr); return err(500, "Could not verify availability."); }
@@ -424,7 +446,7 @@ exports.handler = async (event) => {
     if (insertErr) {
       // Payment authorized but DB write failed — log for manual recovery
       console.error("BOOKING SAVE FAILED — MANUAL ATTENTION NEEDED", {
-        bookingId, paymentIntentId: paymentIntent.id, insertErr,
+        bookingId, paymentIntentId: couponValid ? "COUPON-FREE" : (typeof paymentIntent !== "undefined" ? paymentIntent.id : "unknown"), insertErr,
       });
     }
 
