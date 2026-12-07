@@ -909,7 +909,9 @@
     const btn     = document.getElementById("invite-submit");
     errEl.style.display = "none";
     if (!trailer) { errEl.textContent = "Please select a trailer."; errEl.style.display = "block"; return; }
-    if (pickup >= dropoff) { errEl.textContent = "Return date must be after pickup date."; errEl.style.display = "block"; return; }
+    const pickupDT = new Date(pickup + "T" + pickupTime);
+    const dropoffDT = new Date(dropoff + "T" + dropoffTime);
+    if (dropoffDT <= pickupDT) { errEl.textContent = "Return must be after pickup (same-day OK if return time is later)."; errEl.style.display = "block"; return; }
     btn.textContent = "Sending…"; btn.disabled = true;
     try {
       const res = await callApi({ action: "send-booking-invite", name, phone, email, tow, trailerId: trailer, pickup, dropoff, pickupTime, dropoffTime });
