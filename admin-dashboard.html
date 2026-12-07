@@ -164,6 +164,7 @@
   <div class="topbar">
     TVR
     <span>Admin Dashboard</span>
+    <button onclick="document.getElementById('invite-modal').style.display='flex'" style="margin-left:auto;margin-right:12px;background:#fff;color:#1568be;border:none;padding:6px 14px;font:700 12px/1 'Inter',sans-serif;cursor:pointer;border-radius:4px;">+ New Booking</button>
     <button class="logout" onclick="logout()">Log out</button>
   </div>
 
@@ -444,6 +445,52 @@
       </div>
     </div>
 
+  </div>
+</div>
+
+<!-- New Booking Invite Modal -->
+<div id="invite-modal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:1000;align-items:center;justify-content:center;padding:16px;">
+  <div style="background:#fff;padding:32px;max-width:460px;width:100%;box-shadow:0 8px 32px rgba(0,0,0,.2);max-height:90vh;overflow-y:auto;">
+    <div style="font:700 15px/1 'Inter',sans-serif;color:#262626;margin-bottom:20px;">Send Booking Invite</div>
+    <form id="invite-form">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:14px;">
+        <div>
+          <label style="display:block;font:700 11px/1 'Inter',sans-serif;letter-spacing:1.5px;text-transform:uppercase;color:#262626;margin-bottom:6px;">Customer Name</label>
+          <input type="text" id="inv-name" required placeholder="Full name" style="width:100%;height:40px;padding:0 10px;border:1px solid #e6e6e6;font:400 14px/1 'Inter',sans-serif;box-sizing:border-box;">
+        </div>
+        <div>
+          <label style="display:block;font:700 11px/1 'Inter',sans-serif;letter-spacing:1.5px;text-transform:uppercase;color:#262626;margin-bottom:6px;">Phone</label>
+          <input type="tel" id="inv-phone" required placeholder="+14235551234" style="width:100%;height:40px;padding:0 10px;border:1px solid #e6e6e6;font:400 14px/1 'Inter',sans-serif;box-sizing:border-box;">
+        </div>
+      </div>
+      <div style="margin-bottom:14px;">
+        <label style="display:block;font:700 11px/1 'Inter',sans-serif;letter-spacing:1.5px;text-transform:uppercase;color:#262626;margin-bottom:6px;">Email</label>
+        <input type="email" id="inv-email" required placeholder="customer@email.com" style="width:100%;height:40px;padding:0 10px;border:1px solid #e6e6e6;font:400 14px/1 'Inter',sans-serif;box-sizing:border-box;">
+      </div>
+      <div style="margin-bottom:14px;">
+        <label style="display:block;font:700 11px/1 'Inter',sans-serif;letter-spacing:1.5px;text-transform:uppercase;color:#262626;margin-bottom:6px;">Trailer</label>
+        <select id="inv-trailer" required style="width:100%;height:40px;padding:0 10px;border:1px solid #e6e6e6;font:400 14px/1 'Inter',sans-serif;box-sizing:border-box;">
+          <option value="">Select trailer…</option>
+          <option value="hauler">Car Hauler / Equipment Trailer ($90/day)</option>
+          <option value="cargo">Enclosed Cargo Trailer ($110/day)</option>
+        </select>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:24px;">
+        <div>
+          <label style="display:block;font:700 11px/1 'Inter',sans-serif;letter-spacing:1.5px;text-transform:uppercase;color:#262626;margin-bottom:6px;">Pickup Date</label>
+          <input type="date" id="inv-pickup" required style="width:100%;height:40px;padding:0 10px;border:1px solid #e6e6e6;font:400 14px/1 'Inter',sans-serif;box-sizing:border-box;">
+        </div>
+        <div>
+          <label style="display:block;font:700 11px/1 'Inter',sans-serif;letter-spacing:1.5px;text-transform:uppercase;color:#262626;margin-bottom:6px;">Return Date</label>
+          <input type="date" id="inv-dropoff" required style="width:100%;height:40px;padding:0 10px;border:1px solid #e6e6e6;font:400 14px/1 'Inter',sans-serif;box-sizing:border-box;">
+        </div>
+      </div>
+      <div id="invite-error" style="display:none;color:#b5212b;font-size:13px;margin-bottom:14px;"></div>
+      <div style="display:flex;gap:10px;">
+        <button type="submit" id="invite-submit" style="flex:1;height:44px;background:#1568be;color:#fff;border:0;font:700 13px/1 'Inter',sans-serif;cursor:pointer;">Send SMS & Email</button>
+        <button type="button" id="invite-cancel" style="flex:1;height:44px;background:#f4f6f9;color:#262626;border:1px solid #e6e6e6;font:700 13px/1 'Inter',sans-serif;cursor:pointer;">Cancel</button>
+      </div>
+    </form>
   </div>
 </div>
 
@@ -847,6 +894,39 @@
     document.getElementById("edit-dates-dropoff").value = currentDropoff ? currentDropoff.substring(0, 10) : "";
     document.getElementById("edit-dates-modal").style.display = "flex";
   }
+
+  // Invite modal
+  document.getElementById("invite-cancel").addEventListener("click", function() {
+    document.getElementById("invite-modal").style.display = "none";
+  });
+
+  document.getElementById("invite-form").addEventListener("submit", async function(e) {
+    e.preventDefault();
+    const name    = document.getElementById("inv-name").value.trim();
+    const phone   = document.getElementById("inv-phone").value.trim();
+    const email   = document.getElementById("inv-email").value.trim();
+    const trailer = document.getElementById("inv-trailer").value;
+    const pickup  = document.getElementById("inv-pickup").value;
+    const dropoff = document.getElementById("inv-dropoff").value;
+    const errEl   = document.getElementById("invite-error");
+    const btn     = document.getElementById("invite-submit");
+    errEl.style.display = "none";
+    if (!trailer) { errEl.textContent = "Please select a trailer."; errEl.style.display = "block"; return; }
+    if (pickup >= dropoff) { errEl.textContent = "Return date must be after pickup date."; errEl.style.display = "block"; return; }
+    btn.textContent = "Sending…"; btn.disabled = true;
+    try {
+      const res = await callApi({ action: "send-booking-invite", name, phone, email, trailerId: trailer, pickup, dropoff });
+      document.getElementById("invite-modal").style.display = "none";
+      document.getElementById("invite-form").reset();
+      const warnings = res.errors && res.errors.length ? "\n\nNote: " + res.errors.join("; ") : "";
+      alert("Booking invite sent to " + name + "!\n\nSMS and email sent with their personalized booking link." + warnings);
+    } catch (err) {
+      errEl.textContent = "Failed: " + err.message;
+      errEl.style.display = "block";
+    } finally {
+      btn.textContent = "Send SMS & Email"; btn.disabled = false;
+    }
+  });
 
   document.getElementById("edit-dates-cancel").addEventListener("click", function() {
     document.getElementById("edit-dates-modal").style.display = "none";

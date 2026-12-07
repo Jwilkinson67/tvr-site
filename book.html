@@ -78,11 +78,20 @@
       const inOne = new Date(today.getTime() + 1 * 86400 * 1000);
       const fmt = d => d.toISOString().slice(0, 10);
 
+      // Pre-fill from URL params (used by admin booking invites)
+      const _p = new URLSearchParams(window.location.search);
+      const _days = (_p.get('pickup') && _p.get('dropoff'))
+        ? Math.max(1, Math.round((new Date(_p.get('dropoff')) - new Date(_p.get('pickup'))) / 86400000))
+        : 1;
+
       const initial = {
-        trailerId: "",
-        pickup: fmt(today), dropoff: fmt(inOne), pickupNote: "",
-        days: 1,
-        name: "", email: "", phone: "", tow: "", hitch: "", purpose: "",
+        trailerId: _p.get('trailer') || "",
+        pickup: _p.get('pickup') || fmt(today),
+        dropoff: _p.get('dropoff') || fmt(inOne),
+        pickupNote: "",
+        days: _days,
+        name: _p.get('name') || "", email: _p.get('email') || "", phone: _p.get('phone') || "",
+        tow: "", hitch: "", purpose: "",
         docs: {},
         sessionId: Date.now().toString(36) + Math.random().toString(36).slice(2),
         docPaths: {},

@@ -701,5 +701,54 @@ exports.handler = async (event) => {
     return ok({ success: true, bookingId, pickup, dropoff });
   }
 
+  if (body.action === "send-booking-invite") {
+    const { name, phone, email, trailerId, pickup, dropoff } = body;
+    if (!name || !phone || !email || !trailerId || !pickup || !dropoff)
+      return err(400, "name, phone, email, trailerId, pickup, and dropoff are required.");
+
+    const fmtDate = d => new Date(d + "T12:00:00").toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" });
+    const trailerLabel = trailerId === "hauler" ? "Car Hauler" : trailerId === "cargo" ? "Enclosed Cargo Trailer" : trailerId;
+
+    const params = new URLSearchParams({ admin: "1", name, phone, email, trailer: trailerId, pickup, dropoff });
+    const bookingLink = `https://rentwithtvr.com/book?${params.toString()}`;
+
+    const errors = [];
+
+    // SMS
+    try {
+      const twilio = require("twilio");
+      const smsBody = `Hi ${name.split(" ")[0]}! Julian at Tennessee Valley Rentals has set up a rental for you.\n\n${trailerLabel}\nPickup: ${fmtDate(pickup)}\nReturn: ${fmtDate(dropoff)}\n\nComplete your booking here:\n${bookingLink}`;
+      await twilio(process.env.TWILIO_ACCOUNT_SID, process.env.TWILIO_AUTH_TOKEN).messages.create({
+        from: process.env.TWILIO_PHONE_NUMBER,
+        to: phone,
+        body: smsBody,
+      });
+    } catch (smsErr) { console.error("Invite SMS failed:", smsErr); errors.push("SMS failed: " + smsErr.message); }
+
+    // Email
+    try {
+      await sendEmail({
+        to: email,
+        subject: "Complete your Tennessee Valley Rentals booking",
+        html: `
+<div style="font-family:Arial,sans-serif;max-width:600px;margin:0 auto;padding:32px 24px;color:#1a1a1a;">
+  <img src="https://rentwithtvr.com/assets/tvr-logo-footer.png" alt="Tennessee Valley Rentals" style="height:48px;margin-bottom:24px;">
+  <h2 style="margin:0 0 8px;">Your rental is ready to book</h2>
+  <p style="color:#555;margin:0 0 24px;">Hi ${name.split(" ")[0]}, Julian has set up a rental reservation for you. Click below to complete your booking.</p>
+  <table style="width:100%;border-collapse:collapse;margin-bottom:24px;">
+    <tr><td style="padding:10px 14px;border:1px solid #e6e6e6;font-weight:700;background:#f9f9f9;">Trailer</td><td style="padding:10px 14px;border:1px solid #e6e6e6;">${trailerLabel}</td></tr>
+    <tr><td style="padding:10px 14px;border:1px solid #e6e6e6;font-weight:700;background:#f9f9f9;">Pickup</td><td style="padding:10px 14px;border:1px solid #e6e6e6;">${fmtDate(pickup)}</td></tr>
+    <tr><td style="padding:10px 14px;border:1px solid #e6e6e6;font-weight:700;background:#f9f9f9;">Return</td><td style="padding:10px 14px;border:1px solid #e6e6e6;">${fmtDate(dropoff)}</td></tr>
+  </table>
+  <a href="${bookingLink}" style="display:inline-block;background:#1568be;color:#fff;padding:14px 28px;text-decoration:none;font-weight:700;font-size:15px;border-radius:4px;">Complete My Booking</a>
+  <p style="color:#888;font-size:13px;margin-top:32px;">Questions? Call or text us at (423) 395-1377.<br>Tennessee Valley Rentals LLC · Ooltewah, TN</p>
+</div>`,
+      });
+    } catch (emailErr) { console.error("Invite email failed:", emailErr); errors.push("Email failed: " + emailErr.message); }
+
+    if (errors.length === 2) return err(500, errors.join("; "));
+    return ok({ success: true, bookingLink, errors });
+  }
+
   return err(400, `Unknown action: ${body.action}`);
 };
