@@ -288,11 +288,11 @@ exports.handler = async (event) => {
       customer,
     } = body;
 
-    // Admin coupon overrides charge to $0 and skips Stripe entirely.
+    // COUPON-FREE = admin-issued complimentary rental, skips Stripe entirely.
     // Percent coupons are recomputed here (not trusted from the client) so a
     // discount can never bleed into tax or the deposit.
     const coupon = getCoupon(couponCode, days);
-    const couponValid = coupon?.type === "free";
+    const couponValid = paymentMethodId === "COUPON-FREE" || coupon?.type === "free";
 
     let computedRental = rentalAmount || 0;
     let computedTax    = taxAmount || 0;
