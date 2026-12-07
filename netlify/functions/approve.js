@@ -156,7 +156,7 @@ function customerConfirmationEmail(booking, approvedAt, photoUrls) {
 
     <div style="border-top:3px solid #1568be;padding-top:20px;margin-bottom:28px;">
       <div style="font-size:11px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:#6b6b6b;margin-bottom:12px;">Returning the Trailer</div>
-      <p style="margin:0;color:#3c3c3c;line-height:1.6;">Return to <strong>4217 Shady Oak Dr, Ooltewah TN 37363</strong> by <strong>${booking.dropoff}</strong>. You have a 4-hour grace period. Late returns are charged at the daily rate. Your <strong>$${booking.deposit_amount} deposit</strong> will be refunded after inspection — typically 3–5 business days.</p>
+      <p style="margin:0;color:#3c3c3c;line-height:1.6;">Return to <strong>4217 Shady Oak Dr, Ooltewah TN 37363</strong> by <strong>${booking.dropoff}</strong>. Late returns are charged at the daily rate. Your <strong>$${booking.deposit_amount} deposit</strong> will be refunded after inspection — typically 3–5 business days.</p>
     </div>
 
     <div style="background:#f4f6f9;padding:20px;margin-bottom:32px;">
