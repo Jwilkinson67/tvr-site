@@ -12,6 +12,9 @@
 [functions."abandoned-followup"]
   schedule = "0 */3 * * *"
 
+[functions."owner-reminder"]
+  schedule = "0 0 * * *"
+
 [[redirects]]
   from = "/book"
   to   = "/index.html"
