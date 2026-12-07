@@ -752,7 +752,6 @@ exports.handler = async (event) => {
         subject: "Complete your Tennessee Valley Rentals booking",
         html: `
 <div style="font-family:Arial,sans-serif;max-width:600px;margin:0 auto;padding:32px 24px;color:#1a1a1a;">
-  <img src="https://rentwithtvr.com/assets/tvr-logo-footer.png" alt="Tennessee Valley Rentals" style="height:48px;margin-bottom:24px;">
   <h2 style="margin:0 0 8px;">Your rental is ready to book</h2>
   <p style="color:#555;margin:0 0 24px;">Hi ${name.split(" ")[0]}, Julian has set up a rental reservation for you. Click below to complete your booking — <strong>this reservation expires in 12 hours.</strong></p>
   <table style="width:100%;border-collapse:collapse;margin-bottom:24px;">
@@ -761,7 +760,10 @@ exports.handler = async (event) => {
     <tr><td style="padding:10px 14px;border:1px solid #e6e6e6;font-weight:700;background:#f9f9f9;">Return</td><td style="padding:10px 14px;border:1px solid #e6e6e6;">${dropoffLabel}</td></tr>
   </table>
   <a href="${bookingLink}" style="display:inline-block;background:#1568be;color:#fff;padding:14px 28px;text-decoration:none;font-weight:700;font-size:15px;border-radius:4px;">Complete My Booking</a>
-  <p style="color:#888;font-size:13px;margin-top:32px;">Questions? Call or text us at (423) 395-1377.<br>Tennessee Valley Rentals LLC · Ooltewah, TN</p>
+  <div style="margin-top:36px;padding-top:20px;border-top:1px solid #e6e6e6;">
+    <img src="https://rentwithtvr.com/assets/tvr-logo-footer.png" alt="Tennessee Valley Rentals" style="height:28px;width:auto;display:block;margin-bottom:8px;">
+    <p style="color:#888;font-size:13px;margin:0;">Questions? Call or text us at (423) 395-1377.<br>Tennessee Valley Rentals LLC · Ooltewah, TN</p>
+  </div>
 </div>`,
       });
     } catch (emailErr) { console.error("Invite email failed:", emailErr); errors.push("Email failed: " + emailErr.message); }
