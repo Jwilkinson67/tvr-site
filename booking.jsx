@@ -2414,7 +2414,10 @@ function StepInviteComplete({ state, setState, onNext }) {
           <span>Total due today</span><span>${totalDue}</span>
         </div>
       </div>
-      <div ref={cardMountRef} style={{ border: "1px solid #e6e6e6", padding: "0 14px", height: 48, display: "flex", alignItems: "center", marginBottom: 6, background: "#fff" }}/>
+      <div style={{ minHeight: 48, padding: "0 16px", background: "#fff", border: cardError ? "1px solid #dc2626" : "1px solid #e6e6e6", display: "flex", alignItems: "center", marginBottom: 6 }}>
+        <div ref={cardMountRef} style={{ width: "100%" }}/>
+        {!stripeReady && <span style={{ font: '300 14px/1 "Inter", sans-serif', color: "#9a9a9a" }}>Loading card field…</span>}
+      </div>
       {cardError && <div style={{ font: '300 13px/1.4 "Inter", sans-serif', color: "#dc2626", marginBottom: 10 }}>{cardError}</div>}
 
       <div style={{ borderTop: "1px solid #e6e6e6", paddingTop: 24, marginTop: 16 }}>
