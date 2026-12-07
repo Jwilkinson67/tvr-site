@@ -702,14 +702,16 @@ exports.handler = async (event) => {
   }
 
   if (body.action === "send-booking-invite") {
-    const { name, phone, email, trailerId, pickup, dropoff } = body;
+    const { name, phone, email, tow, trailerId, pickup, dropoff } = body;
     if (!name || !phone || !email || !trailerId || !pickup || !dropoff)
       return err(400, "name, phone, email, trailerId, pickup, and dropoff are required.");
 
     const fmtDate = d => new Date(d + "T12:00:00").toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" });
     const trailerLabel = trailerId === "hauler" ? "Car Hauler" : trailerId === "cargo" ? "Enclosed Cargo Trailer" : trailerId;
 
-    const params = new URLSearchParams({ admin: "1", name, phone, email, trailer: trailerId, pickup, dropoff });
+    const urlFields = { admin: "1", name, phone, email, trailer: trailerId, pickup, dropoff };
+    if (tow) urlFields.tow = tow;
+    const params = new URLSearchParams(urlFields);
     const bookingLink = `https://rentwithtvr.com/book?${params.toString()}`;
 
     const errors = [];

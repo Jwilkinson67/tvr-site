@@ -91,7 +91,7 @@
         pickupNote: "",
         days: _days,
         name: _p.get('name') || "", email: _p.get('email') || "", phone: _p.get('phone') || "",
-        tow: "", hitch: "", purpose: "",
+        tow: _p.get('tow') || "", hitch: "", purpose: "",
         docs: {},
         sessionId: Date.now().toString(36) + Math.random().toString(36).slice(2),
         docPaths: {},
