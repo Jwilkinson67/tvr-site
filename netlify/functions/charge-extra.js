@@ -555,9 +555,18 @@ exports.handler = async (event) => {
 
   // list recent bookings
   if (body.action === "list") {
+    // Expire stale manual-pending bookings (older than 48h) in the background
+    const manualExpiry = new Date(Date.now() - 12 * 60 * 60 * 1000).toISOString();
+    supabase.from("bookings")
+      .update({ status: "manual-expired" })
+      .eq("status", "manual-pending")
+      .lt("created_at", manualExpiry)
+      .then(({ error: expErr }) => { if (expErr) console.error("manual-expired cleanup error:", expErr); });
+
     const { data, error } = await supabase
       .from("bookings")
       .select("id, trailer_name, customer_name, customer_email, customer_phone, pickup, dropoff, total_charged, deposit_amount, rental_amount, tax_amount, status, stripe_customer_id, stripe_payment_method_id")
+      .not("status", "eq", "manual-expired")
       .order("pickup", { ascending: false })
       .limit(200);
     if (error) { console.error("Supabase list error:", error); return err(500, "Could not load bookings."); }
@@ -702,24 +711,31 @@ exports.handler = async (event) => {
   }
 
   if (body.action === "send-booking-invite") {
-    const { name, phone, email, tow, trailerId, pickup, dropoff } = body;
+    const { name, phone, email, tow, trailerId, pickup, dropoff, pickupTime, dropoffTime } = body;
     if (!name || !phone || !email || !trailerId || !pickup || !dropoff)
       return err(400, "name, phone, email, trailerId, pickup, and dropoff are required.");
 
     const fmtDate = d => new Date(d + "T12:00:00").toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" });
+    const fmtTime = t => { if (!t) return ""; const [h, m] = t.split(":"); const hr = parseInt(h, 10); return `${hr > 12 ? hr - 12 : hr || 12}:${m} ${hr >= 12 ? "PM" : "AM"}`; };
     const trailerLabel = trailerId === "hauler" ? "Car Hauler" : trailerId === "cargo" ? "Enclosed Cargo Trailer" : trailerId;
 
-    const urlFields = { admin: "1", name, phone, email, trailer: trailerId, pickup, dropoff };
+    const exp = (Date.now() + 12 * 60 * 60 * 1000).toString();
+    const urlFields = { admin: "1", exp, name, phone, email, trailer: trailerId, pickup, dropoff };
     if (tow) urlFields.tow = tow;
+    if (pickupTime)  urlFields.pickupTime  = pickupTime;
+    if (dropoffTime) urlFields.dropoffTime = dropoffTime;
     const params = new URLSearchParams(urlFields);
     const bookingLink = `https://rentwithtvr.com/book?${params.toString()}`;
+
+    const pickupLabel  = fmtDate(pickup)  + (pickupTime  ? " · " + fmtTime(pickupTime)  : "");
+    const dropoffLabel = fmtDate(dropoff) + (dropoffTime ? " · " + fmtTime(dropoffTime) : "");
 
     const errors = [];
 
     // SMS
     try {
       const twilio = require("twilio");
-      const smsBody = `Hi ${name.split(" ")[0]}! Julian at Tennessee Valley Rentals has set up a rental for you.\n\n${trailerLabel}\nPickup: ${fmtDate(pickup)}\nReturn: ${fmtDate(dropoff)}\n\nComplete your booking here:\n${bookingLink}`;
+      const smsBody = `Hi ${name.split(" ")[0]}! Julian at Tennessee Valley Rentals has set up a rental for you.\n\n${trailerLabel}\nPickup: ${pickupLabel}\nReturn: ${dropoffLabel}\n\nThis reservation expires in 12 hours — complete your booking here:\n${bookingLink}`;
       await twilio(process.env.TWILIO_ACCOUNT_SID, process.env.TWILIO_AUTH_TOKEN).messages.create({
         from: process.env.TWILIO_PHONE_NUMBER,
         to: phone,
@@ -736,11 +752,11 @@ exports.handler = async (event) => {
 <div style="font-family:Arial,sans-serif;max-width:600px;margin:0 auto;padding:32px 24px;color:#1a1a1a;">
   <img src="https://rentwithtvr.com/assets/tvr-logo-footer.png" alt="Tennessee Valley Rentals" style="height:48px;margin-bottom:24px;">
   <h2 style="margin:0 0 8px;">Your rental is ready to book</h2>
-  <p style="color:#555;margin:0 0 24px;">Hi ${name.split(" ")[0]}, Julian has set up a rental reservation for you. Click below to complete your booking.</p>
+  <p style="color:#555;margin:0 0 24px;">Hi ${name.split(" ")[0]}, Julian has set up a rental reservation for you. Click below to complete your booking — <strong>this reservation expires in 12 hours.</strong></p>
   <table style="width:100%;border-collapse:collapse;margin-bottom:24px;">
     <tr><td style="padding:10px 14px;border:1px solid #e6e6e6;font-weight:700;background:#f9f9f9;">Trailer</td><td style="padding:10px 14px;border:1px solid #e6e6e6;">${trailerLabel}</td></tr>
-    <tr><td style="padding:10px 14px;border:1px solid #e6e6e6;font-weight:700;background:#f9f9f9;">Pickup</td><td style="padding:10px 14px;border:1px solid #e6e6e6;">${fmtDate(pickup)}</td></tr>
-    <tr><td style="padding:10px 14px;border:1px solid #e6e6e6;font-weight:700;background:#f9f9f9;">Return</td><td style="padding:10px 14px;border:1px solid #e6e6e6;">${fmtDate(dropoff)}</td></tr>
+    <tr><td style="padding:10px 14px;border:1px solid #e6e6e6;font-weight:700;background:#f9f9f9;">Pickup</td><td style="padding:10px 14px;border:1px solid #e6e6e6;">${pickupLabel}</td></tr>
+    <tr><td style="padding:10px 14px;border:1px solid #e6e6e6;font-weight:700;background:#f9f9f9;">Return</td><td style="padding:10px 14px;border:1px solid #e6e6e6;">${dropoffLabel}</td></tr>
   </table>
   <a href="${bookingLink}" style="display:inline-block;background:#1568be;color:#fff;padding:14px 28px;text-decoration:none;font-weight:700;font-size:15px;border-radius:4px;">Complete My Booking</a>
   <p style="color:#888;font-size:13px;margin-top:32px;">Questions? Call or text us at (423) 395-1377.<br>Tennessee Valley Rentals LLC · Ooltewah, TN</p>

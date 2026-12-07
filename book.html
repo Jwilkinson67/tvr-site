@@ -62,14 +62,16 @@
   <script type="text/babel">
     const { useState } = React;
 
-    const STEPS_EN = ["Trailer", "Info & Docs", "Sign & Pay", "Done"];
-    const STEPS_ES = ["Remolque", "Info y Docs", "Firmar y Pagar", "Listo"];
+    const STEPS_EN        = ["Trailer", "Info & Docs", "Sign & Pay", "Done"];
+    const STEPS_ES        = ["Remolque", "Info y Docs", "Firmar y Pagar", "Listo"];
+    const STEPS_INVITE_EN = ["Review & Sign", "Payment", "Done"];
 
     function App() {
       const C = window.TVR_CONTENT.booking;
       const {
         LangContext, TopBar, Stepper, OrderSummary,
         StepTrailerDates, StepCustomerDocs, StepAgreementPay, StepDone,
+        StepInviteComplete, StepPayment,
       } = window.BK;
 
       const [lang, setLang] = useState("en");
@@ -90,6 +92,7 @@
         dropoff: _p.get('dropoff') || fmt(inOne),
         pickupNote: "",
         days: _days,
+        pickupTime: _p.get('pickupTime') || "", dropoffTime: _p.get('dropoffTime') || "",
         name: _p.get('name') || "", email: _p.get('email') || "", phone: _p.get('phone') || "",
         tow: _p.get('tow') || "", hitch: "", purpose: "",
         docs: {},
@@ -102,12 +105,31 @@
       const [state, setState] = useState(initial);
       const [step, setStep]   = useState(0);
 
-      const STEPS = lang === "es" ? STEPS_ES : STEPS_EN;
+      const _exp = _p.get('exp');
+      const _inviteExpired = _p.get('admin') === '1' && _exp && Date.now() > parseInt(_exp, 10);
+
+      const isAdminInvite = _p.get('admin') === '1';
+      const STEPS = isAdminInvite ? STEPS_INVITE_EN : (lang === "es" ? STEPS_ES : STEPS_EN);
+      const STEP_COMPS = isAdminInvite
+        ? [StepInviteComplete, StepPayment, StepDone]
+        : [StepTrailerDates, StepCustomerDocs, StepAgreementPay, StepDone];
+
       const goNext = () => { setStep(s => Math.min(STEPS.length - 1, s + 1)); window.scrollTo(0, 0); };
       const goBack = () => { setStep(s => Math.max(0, s - 1)); window.scrollTo(0, 0); };
       const reset  = () => { setState(initial); setStep(0); };
 
-      const StepComp = [StepTrailerDates, StepCustomerDocs, StepAgreementPay, StepDone][step];
+      const StepComp = STEP_COMPS[step];
+
+      if (_inviteExpired) return (
+        <div style={{ minHeight: "100vh", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", background: "#f6f7f9", padding: "32px 16px", textAlign: "center" }}>
+          <div style={{ background: "#fff", padding: "40px 32px", maxWidth: 420, boxShadow: "0 4px 24px rgba(0,0,0,.08)" }}>
+            <div style={{ fontSize: 36, marginBottom: 16 }}>⏱</div>
+            <div style={{ font: '700 18px/1.3 "Inter",sans-serif', color: "#262626", marginBottom: 12 }}>This booking link has expired</div>
+            <div style={{ font: '400 14px/1.6 "Inter",sans-serif', color: "#666", marginBottom: 28 }}>Booking invitations are valid for 12 hours. Please contact Tennessee Valley Rentals to get a new link.</div>
+            <a href="tel:+14233951377" style={{ display: "inline-block", background: "#1568be", color: "#fff", padding: "12px 28px", textDecoration: "none", font: '700 14px/1 "Inter",sans-serif' }}>Call (423) 395-1377</a>
+          </div>
+        </div>
+      );
 
       return (
         <LangContext.Provider value={{ lang, setLang }}>

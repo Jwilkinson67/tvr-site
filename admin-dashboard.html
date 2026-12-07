@@ -280,56 +280,6 @@
       <div id="abandoned-table" style="overflow-x:auto;"></div>
     </div>
 
-    <!-- ── New manual booking ── -->
-    <div class="card">
-      <div class="card-title">New Manual Booking</div>
-      <div class="hint" style="margin-bottom:16px;">Creates the booking immediately (dates blocked on site), then gives you a single link to text the customer — they upload license, insurance, sign the agreement, and pay all in one go. Card is authorized but not charged until you approve.</div>
-      <div id="invoice-alert" style="display:none;margin-bottom:16px;"></div>
-      <div class="row">
-        <div class="field">
-          <label for="inv-name">Customer name</label>
-          <input type="text" id="inv-name" placeholder="Full name">
-        </div>
-        <div class="field">
-          <label for="inv-trailer">Trailer</label>
-          <select id="inv-trailer" onchange="calcBookingAmounts()">
-            <option value="Enclosed Cargo Trailer" data-rate="110">Enclosed Cargo Trailer — $110/day</option>
-            <option value="Car Hauler / Equipment Trailer" data-rate="90">Car Hauler / Equipment Trailer — $90/day</option>
-          </select>
-        </div>
-      </div>
-      <div class="row" style="max-width:100%;">
-        <div class="field">
-          <label for="inv-pickup">Pickup date</label>
-          <input type="date" id="inv-pickup" onchange="calcBookingAmounts()">
-        </div>
-        <div class="field">
-          <label for="inv-dropoff">Return date</label>
-          <input type="date" id="inv-dropoff" onchange="calcBookingAmounts()">
-        </div>
-      </div>
-      <!-- Auto-calculated pricing summary -->
-      <div id="booking-calc" style="display:none;background:#f4f6f9;padding:16px;margin-bottom:16px;font-size:13px;line-height:2;">
-        <div style="font-size:10px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:#6b6b6b;margin-bottom:8px;">Pricing Summary</div>
-        <div style="display:flex;justify-content:space-between;"><span id="calc-days-label">Rental</span><span id="calc-rental">—</span></div>
-        <div style="display:flex;justify-content:space-between;color:#6b6b6b;"><span>TN Sales Tax (9.25%)</span><span id="calc-tax">—</span></div>
-        <div style="display:flex;justify-content:space-between;color:#6b6b6b;"><span>Refundable Deposit</span><span id="calc-deposit">$100.00</span></div>
-        <div style="display:flex;justify-content:space-between;font-weight:700;border-top:1px solid #d0d0d0;margin-top:6px;padding-top:6px;"><span>Total (auth hold)</span><span id="calc-total" style="color:#1568be;">—</span></div>
-      </div>
-      <div id="invoice-link-wrap" style="display:none;margin-bottom:16px;">
-        <label style="font-size:12px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:#6b6b6b;display:block;margin-bottom:6px;">Customer Link — text this to the customer</label>
-        <div style="display:flex;gap:8px;">
-          <input type="text" id="invoice-link" readonly style="font-family:monospace;font-size:12px;background:#f4f6f9;flex:1;">
-          <button class="btn-sm" onclick="copyInvoiceLink()" style="white-space:nowrap;">Copy</button>
-        </div>
-        <div id="new-booking-id" style="font-size:12px;color:#6b6b6b;margin-top:6px;"></div>
-      </div>
-      <div style="display:flex;gap:12px;align-items:center;">
-        <button class="btn-primary" onclick="submitManualBooking()" style="width:auto;padding:12px 24px;">Create Booking &amp; Get Customer Link</button>
-        <span id="invoice-spinner" style="display:none;color:#6b6b6b;font-size:13px;">Creating…</span>
-      </div>
-    </div>
-
     <!-- ── Charge customer ── -->
     <div class="card">
       <div class="card-title">Charge Customer</div>
@@ -479,7 +429,7 @@
           <option value="cargo">Enclosed Cargo Trailer ($110/day)</option>
         </select>
       </div>
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:24px;">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:14px;">
         <div>
           <label style="display:block;font:700 11px/1 'Inter',sans-serif;letter-spacing:1.5px;text-transform:uppercase;color:#262626;margin-bottom:6px;">Pickup Date</label>
           <input type="date" id="inv-pickup" required style="width:100%;height:40px;padding:0 10px;border:1px solid #e6e6e6;font:400 14px/1 'Inter',sans-serif;box-sizing:border-box;">
@@ -487,6 +437,46 @@
         <div>
           <label style="display:block;font:700 11px/1 'Inter',sans-serif;letter-spacing:1.5px;text-transform:uppercase;color:#262626;margin-bottom:6px;">Return Date</label>
           <input type="date" id="inv-dropoff" required style="width:100%;height:40px;padding:0 10px;border:1px solid #e6e6e6;font:400 14px/1 'Inter',sans-serif;box-sizing:border-box;">
+        </div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:24px;">
+        <div>
+          <label style="display:block;font:700 11px/1 'Inter',sans-serif;letter-spacing:1.5px;text-transform:uppercase;color:#262626;margin-bottom:6px;">Pickup Time</label>
+          <select id="inv-pickup-time" style="width:100%;height:40px;padding:0 10px;border:1px solid #e6e6e6;font:400 14px/1 'Inter',sans-serif;box-sizing:border-box;">
+            <option value="07:00">7:00 AM</option>
+            <option value="08:00">8:00 AM</option>
+            <option value="09:00" selected>9:00 AM</option>
+            <option value="10:00">10:00 AM</option>
+            <option value="11:00">11:00 AM</option>
+            <option value="12:00">12:00 PM</option>
+            <option value="13:00">1:00 PM</option>
+            <option value="14:00">2:00 PM</option>
+            <option value="15:00">3:00 PM</option>
+            <option value="16:00">4:00 PM</option>
+            <option value="17:00">5:00 PM</option>
+            <option value="18:00">6:00 PM</option>
+            <option value="19:00">7:00 PM</option>
+            <option value="20:00">8:00 PM</option>
+          </select>
+        </div>
+        <div>
+          <label style="display:block;font:700 11px/1 'Inter',sans-serif;letter-spacing:1.5px;text-transform:uppercase;color:#262626;margin-bottom:6px;">Return Time</label>
+          <select id="inv-dropoff-time" style="width:100%;height:40px;padding:0 10px;border:1px solid #e6e6e6;font:400 14px/1 'Inter',sans-serif;box-sizing:border-box;">
+            <option value="07:00">7:00 AM</option>
+            <option value="08:00">8:00 AM</option>
+            <option value="09:00" selected>9:00 AM</option>
+            <option value="10:00">10:00 AM</option>
+            <option value="11:00">11:00 AM</option>
+            <option value="12:00">12:00 PM</option>
+            <option value="13:00">1:00 PM</option>
+            <option value="14:00">2:00 PM</option>
+            <option value="15:00">3:00 PM</option>
+            <option value="16:00">4:00 PM</option>
+            <option value="17:00">5:00 PM</option>
+            <option value="18:00">6:00 PM</option>
+            <option value="19:00">7:00 PM</option>
+            <option value="20:00">8:00 PM</option>
+          </select>
         </div>
       </div>
       <div id="invite-error" style="display:none;color:#b5212b;font-size:13px;margin-bottom:14px;"></div>
@@ -911,8 +901,10 @@
     const email   = document.getElementById("inv-email").value.trim();
     const tow     = document.getElementById("inv-tow").value.trim();
     const trailer = document.getElementById("inv-trailer").value;
-    const pickup  = document.getElementById("inv-pickup").value;
-    const dropoff = document.getElementById("inv-dropoff").value;
+    const pickup      = document.getElementById("inv-pickup").value;
+    const dropoff     = document.getElementById("inv-dropoff").value;
+    const pickupTime  = document.getElementById("inv-pickup-time").value;
+    const dropoffTime = document.getElementById("inv-dropoff-time").value;
     const errEl   = document.getElementById("invite-error");
     const btn     = document.getElementById("invite-submit");
     errEl.style.display = "none";
@@ -920,7 +912,7 @@
     if (pickup >= dropoff) { errEl.textContent = "Return date must be after pickup date."; errEl.style.display = "block"; return; }
     btn.textContent = "Sending…"; btn.disabled = true;
     try {
-      const res = await callApi({ action: "send-booking-invite", name, phone, email, tow, trailerId: trailer, pickup, dropoff });
+      const res = await callApi({ action: "send-booking-invite", name, phone, email, tow, trailerId: trailer, pickup, dropoff, pickupTime, dropoffTime });
       document.getElementById("invite-modal").style.display = "none";
       document.getElementById("invite-form").reset();
       const warnings = res.errors && res.errors.length ? "\n\nNote: " + res.errors.join("; ") : "";
@@ -1008,72 +1000,6 @@
     "Car Hauler / Equipment Trailer": { daily: 90, deposit: 50 },
   };
   const TAX_RATE = 0.0925;
-
-  function calcBookingAmounts() {
-    const trailer = document.getElementById("inv-trailer").value;
-    const pickup  = document.getElementById("inv-pickup").value;
-    const dropoff = document.getElementById("inv-dropoff").value;
-    const calcEl  = document.getElementById("booking-calc");
-    if (!trailer || !pickup || !dropoff || dropoff < pickup) { calcEl.style.display = "none"; return; }
-    const rates = TRAILER_RATES[trailer] || { daily: 0, deposit: 50 };
-    const days   = Math.max(1, Math.round((new Date(dropoff + "T12:00:00") - new Date(pickup + "T12:00:00")) / 86400000) + 1);
-    const rental = rates.daily * days;
-    const tax    = Math.round(rental * TAX_RATE * 100) / 100;
-    const dep    = rates.deposit;
-    const total  = rental + tax + dep;
-    document.getElementById("calc-days-label").textContent = "Rental (" + days + " day" + (days === 1 ? "" : "s") + " × $" + rates.daily + ")";
-    document.getElementById("calc-rental").textContent  = "$" + rental.toFixed(2);
-    document.getElementById("calc-tax").textContent     = "$" + tax.toFixed(2);
-    document.getElementById("calc-deposit").textContent = "$" + dep.toFixed(2);
-    document.getElementById("calc-total").textContent   = "$" + total.toFixed(2);
-    calcEl.style.display = "block";
-  }
-
-  async function submitManualBooking() {
-    const name    = document.getElementById("inv-name").value.trim();
-    const trailer = document.getElementById("inv-trailer").value;
-    const pickup  = document.getElementById("inv-pickup").value;
-    const dropoff = document.getElementById("inv-dropoff").value;
-    const alertEl = document.getElementById("invoice-alert");
-    const spinner = document.getElementById("invoice-spinner");
-    const linkWrap = document.getElementById("invoice-link-wrap");
-    alertEl.style.display = "none"; linkWrap.style.display = "none";
-
-    if (!name || !trailer || !pickup || !dropoff) {
-      alertEl.className = "alert alert-error"; alertEl.textContent = "Please fill in all required fields."; alertEl.style.display = "block"; return;
-    }
-    if (dropoff < pickup) {
-      alertEl.className = "alert alert-error"; alertEl.textContent = "Return date must be on or after pickup date."; alertEl.style.display = "block"; return;
-    }
-
-    const rates  = TRAILER_RATES[trailer] || { daily: 0, deposit: 50 };
-    const days   = Math.max(1, Math.round((new Date(dropoff + "T12:00:00") - new Date(pickup + "T12:00:00")) / 86400000) + 1);
-    const rental = rates.daily * days;
-    const dep    = rates.deposit;
-
-    spinner.style.display = "inline";
-    try {
-      const data = await callApi({ action: "create-manual-booking", customerName: name, trailerName: trailer, pickup, dropoff, rentalAmount: rental, depositAmount: dep });
-      document.getElementById("invoice-link").value = data.customerUrl;
-      document.getElementById("new-booking-id").textContent = "Booking ID: " + data.bookingId + " — dates are now blocked on the site.";
-      linkWrap.style.display = "block";
-      alertEl.className = "alert alert-success";
-      alertEl.textContent = "✓ Booking " + data.bookingId + " created. Text the customer link below — they'll upload docs, sign, and pay.";
-      alertEl.style.display = "block";
-      loadBookings();
-    } catch (e) {
-      alertEl.className = "alert alert-error"; alertEl.textContent = "Error: " + e.message; alertEl.style.display = "block";
-    } finally {
-      spinner.style.display = "none";
-    }
-  }
-
-  function copyInvoiceLink() {
-    const input = document.getElementById("invoice-link");
-    input.select(); input.setSelectionRange(0, 99999);
-    navigator.clipboard.writeText(input.value).catch(() => document.execCommand("copy"));
-    const btn = event.target; btn.textContent = "Copied!"; setTimeout(() => btn.textContent = "Copy", 2000);
-  }
 
   async function submitCharge() {
     const bookingId = document.getElementById("booking-id").value.trim().toUpperCase();

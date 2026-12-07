@@ -266,12 +266,14 @@ exports.handler = async (event) => {
     const { trailerId } = body;
     if (!trailerId) return err(400, "trailerId required.");
     const today = new Date().toISOString().slice(0, 10);
+    const manualExpiry = new Date(Date.now() - 12 * 60 * 60 * 1000).toISOString();
     const { data, error } = await supabase
       .from("bookings")
       .select("id, pickup, dropoff")
       .in("trailer_id", linkedIds(trailerId))
       .gte("dropoff", today)
-      .not("status", "in", '("cancelled","declined","completed")');
+      .not("status", "in", '("cancelled","declined","completed","manual-expired")')
+      .or(`status.neq.manual-pending,created_at.gt.${manualExpiry}`);
     if (error) { console.error("Supabase availability error:", error); return err(500, "Could not load availability."); }
     return ok({ bookings: data || [] });
   }
@@ -311,14 +313,16 @@ exports.handler = async (event) => {
     }
     if (pickup > dropoff) return err(400, "Pickup must be before dropoff.");
 
-    // Authoritative conflict check
+    // Authoritative conflict check (manual-pending rows expire after 12h)
+    const manualExpiry = new Date(Date.now() - 12 * 60 * 60 * 1000).toISOString();
     const { data: conflicts, error: conflictErr } = await supabase
       .from("bookings")
       .select("pickup, dropoff")
       .in("trailer_id", linkedIds(trailerId))
       .lte("pickup", dropoff)
       .gte("dropoff", pickup)
-      .not("status", "in", '("cancelled","declined","completed")');
+      .not("status", "in", '("cancelled","declined","completed","manual-expired")')
+      .or(`status.neq.manual-pending,created_at.gt.${manualExpiry}`);
 
     if (conflictErr) { console.error("Conflict check error:", conflictErr); return err(500, "Could not verify availability."); }
     if (conflicts && conflicts.length > 0) {

@@ -2107,6 +2107,219 @@ function StepDone({ state, onReset }) {
   );
 }
 
+/* ---------- Admin invite: single combined step (summary + docs + agreement) ---------- */
+function StepInviteComplete({ state, setState, onNext }) {
+  const isMobile = useWindowWidth() < 768;
+  const { lang } = useLang();
+  const tr = TRANSLATIONS[lang];
+  const today = new Date().toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" });
+
+  // ── Reservation summary helpers ──
+  const fleet = (window.TVR_CONTENT && window.TVR_CONTENT.fleet) || [];
+  const fleetT = fleet.find(x => x.id === state.trailerId);
+  const trailerName = fleetT?.name || state.trailerId || "—";
+  function fmtDateLabel(d) {
+    if (!d) return "—";
+    const [y, m, day] = d.split("-").map(Number);
+    return new Date(y, m - 1, day).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", year: "numeric" });
+  }
+  const pickupLabel  = fmtDateLabel(state.pickup)  + (state.pickupTime  ? " · " + fmtTime(state.pickupTime)  : "");
+  const dropoffLabel = fmtDateLabel(state.dropoff) + (state.dropoffTime ? " · " + fmtTime(state.dropoffTime) : "");
+
+  // ── Documents ──
+  const docList = [
+    { id: "license",   t: tr.driverLicense,  s: tr.driverLicenseHint },
+    { id: "insurance", t: tr.insuranceCard,  s: tr.insuranceCardHint },
+  ];
+  const docsValid = docList.every(d => state.docs?.[d.id] && state.docs[d.id].status !== "uploading");
+
+  function formatSize(bytes) {
+    if (bytes < 1024) return bytes + " B";
+    if (bytes < 1024 * 1024) return Math.round(bytes / 1024) + " KB";
+    return (bytes / 1024 / 1024).toFixed(1) + " MB";
+  }
+
+  function handleFile(id, e) {
+    const file = e.target.files && e.target.files[0];
+    if (!file) return;
+    if (file.size > 10 * 1024 * 1024) { alert("That file is over 10 MB. Please pick a smaller file."); e.target.value = ""; return; }
+    setState(s => ({ ...s, docs: { ...(s.docs || {}), [id]: { name: file.name, size: formatSize(file.size), type: file.type, status: "uploading" } } }));
+    const reader = new FileReader();
+    reader.onload = async (ev) => {
+      const base64 = ev.target.result.split(",")[1];
+      try {
+        const res = await fetch("/.netlify/functions/upload-doc", {
+          method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ file: base64, filename: file.name, mimeType: file.type || "application/octet-stream", docId: id, sessionId: state.sessionId }),
+        });
+        const result = await res.json();
+        setState(s => ({
+          ...s,
+          docs: { ...(s.docs || {}), [id]: { name: file.name, size: formatSize(file.size), type: file.type, status: "uploaded" } },
+          ...(result.path ? { docPaths: { ...(s.docPaths || {}), [id]: result.path } } : {}),
+        }));
+      } catch {
+        setState(s => ({ ...s, docs: { ...(s.docs || {}), [id]: { name: file.name, size: formatSize(file.size), type: file.type, status: "uploaded" } } }));
+      }
+    };
+    reader.readAsDataURL(file);
+    e.target.value = "";
+  }
+
+  function triggerPick(id) { const el = document.getElementById(`tvr-upload-inv-${id}`); if (el) el.click(); }
+
+  // ── Agreement ──
+  const [scrolledThrough, setScrolledThrough] = React.useState(false);
+  const agreementDone = scrolledThrough && state.signature && state.signature.trim().length > 2 && state.agreed;
+  function handleAgreementScroll(e) {
+    const el = e.target;
+    if (!scrolledThrough && el.scrollTop + el.clientHeight >= el.scrollHeight - 20) setScrolledThrough(true);
+  }
+
+  const valid = docsValid && agreementDone;
+
+  return (
+    <StepShell title="Review & sign to continue" kicker="STEP 1 · YOUR RESERVATION">
+
+      {/* ── 1. Reservation summary ── */}
+      <div style={{ background: "#f4f6f9", border: "1px solid #e6e6e6", marginBottom: 40 }}>
+        <div style={{ background: "#1568be", padding: "12px 20px", display: "flex", alignItems: "center", gap: 8 }}>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2" strokeLinecap="square"><rect x="3" y="11" width="18" height="11" rx="1"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+          <span style={{ font: '700 11px/1 "Inter", sans-serif', letterSpacing: "1.5px", textTransform: "uppercase", color: "#fff" }}>Reservation summary</span>
+        </div>
+        <div style={{ padding: "20px 24px", display: "grid", gridTemplateColumns: isMobile ? "1fr" : "1fr 1fr", gap: "16px 32px" }}>
+          {[
+            ["Trailer", trailerName],
+            ["Pickup",  pickupLabel],
+            ["Return",  dropoffLabel],
+            ...(state.tow ? [["Tow vehicle", state.tow]] : []),
+          ].map(([label, value]) => (
+            <div key={label}>
+              <div style={{ font: '700 10px/1 "Inter", sans-serif', letterSpacing: "1.5px", textTransform: "uppercase", color: "#6b6b6b", marginBottom: 4 }}>{label}</div>
+              <div style={{ font: '400 15px/1.4 "Inter", sans-serif', color: "#262626" }}>{value}</div>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {/* ── 2. Documents ── */}
+      <div style={{ font: '700 11px/1 "Inter", sans-serif', letterSpacing: "2px", textTransform: "uppercase", color: "#1568be", marginBottom: 12 }}>Upload documents</div>
+      <div style={{ display: "grid", gap: 12, marginBottom: 32 }}>
+        {docList.map(d => {
+          const f = state.docs?.[d.id];
+          return (
+            <div key={d.id}
+              onClick={isMobile ? () => triggerPick(d.id) : undefined}
+              style={{ border: f ? "1px solid #e6e6e6" : "1px dashed #cccccc", background: f ? "#fff" : "#f4f6f9", padding: 20, display: "flex", gap: 14, alignItems: "center", cursor: isMobile ? "pointer" : "default" }}>
+              <input id={`tvr-upload-inv-${d.id}`} type="file" accept="image/*,application/pdf"
+                style={{ position: "absolute", width: 1, height: 1, opacity: 0, pointerEvents: "none" }}
+                onChange={(e) => handleFile(d.id, e)}/>
+              <div style={{ width: 40, height: 40, border: "1px solid " + (f ? "#22c55e" : "#cccccc"), background: "#fff", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
+                {f ? (
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#22c55e" strokeWidth="2" strokeLinecap="square"><polyline points="20 6 9 17 4 12"/></svg>
+                ) : (
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#1568be" strokeWidth="1.5" strokeLinecap="square"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                )}
+              </div>
+              <div style={{ flex: 1, minWidth: 0 }}>
+                <div style={{ font: '700 15px/1.4 "Inter", sans-serif', color: "#262626" }}>{d.t}</div>
+                <div style={{ font: '300 13px/1.4 "Inter", sans-serif', color: "#6b6b6b", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                  {f ? <><span style={{ color: "#262626", fontWeight: 700 }}>{f.name}</span> · {f.size} · <span style={{ color: f.status === "uploading" ? "#b88017" : "#22c55e", fontWeight: 700 }}>{f.status === "uploading" ? tr.uploading : tr.uploaded}</span></> : (isMobile ? d.s : d.s)}
+                </div>
+              </div>
+              {!isMobile && (
+                <BkButton variant={f ? "ghost" : "secondary"} onClick={() => triggerPick(d.id)}>{f ? tr.replace : tr.upload}</BkButton>
+              )}
+            </div>
+          );
+        })}
+      </div>
+
+      {/* ── 3. Rental agreement ── */}
+      <div style={{ font: '700 11px/1 "Inter", sans-serif', letterSpacing: "2px", textTransform: "uppercase", color: "#1568be", marginBottom: 12 }}>Rental agreement</div>
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 12 }}>
+        <p style={{ font: '300 14px/1.55 "Inter", sans-serif', color: "#3c3c3c", margin: 0 }}>{tr.agreementIntro}</p>
+        <a href="assets/TVR-Rental-Agreement.pdf" target="_blank" rel="noopener" style={{ font: '700 12px/1 "Inter", sans-serif', letterSpacing: "1.5px", textTransform: "uppercase", color: "#1568be", display: "inline-flex", alignItems: "center", gap: 6, flexShrink: 0, marginLeft: 16 }}>
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="square"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+          PDF
+        </a>
+      </div>
+
+      <div style={{ border: "1px solid #cccccc", marginBottom: 20, background: "#fff" }}>
+        <div style={{ background: "#f4f6f9", borderBottom: "1px solid #e6e6e6", padding: "12px 20px", display: "flex", justifyContent: "space-between" }}>
+          <span style={{ font: '700 11px/1 "Inter", sans-serif', letterSpacing: "1.5px", textTransform: "uppercase", color: "#262626" }}>{tr.agreementTitle}</span>
+          <span style={{ font: '400 11px/1 "Inter", sans-serif', color: "#6b6b6b" }}>v 1.0 · {today}</span>
+        </div>
+        <div style={{ padding: 24, maxHeight: 320, overflowY: "auto" }} onScroll={handleAgreementScroll}>
+          {[
+            ["§1. Definitions", "Agreement means this form and all rental documents. You/your/renter means the customer, authorized renter, and anyone responsible for charges. All persons included as you/your are signing to agree jointly and separately to all obligations, terms, conditions, and amounts owed under this Agreement. We/us/our means Tennessee Valley Rentals LLC. Authorized Driver means only drivers approved on this Agreement. Trailer means the non-motorized trailer rented or any substitutes. Loss of Use means our lost rental time during repair or replacement, calculated at the daily rental rate. Diminished Value means any reduction in value after damage or loss."],
+            ["§2. Rental, Indemnity and Warranties", "This is a trailer rental contract. We may repossess the trailer at any time and without prior notice to the extent permitted by law, if it is abandoned, overdue, or used in violation of law or this Agreement. You agree to indemnify and hold us harmless from claims, liability, costs, and attorney fees arising from this rental or your use of the trailer. The trailer is rented as-is, with no express, implied, or apparent warranties, including merchantability or fitness for particular purpose."],
+            ["§3. Condition and Return", "You must return the trailer to the agreed location by the agreed date and time, in the same condition received except ordinary wear. It is your responsibility before departure to inspect the trailer for its safety and condition until you accept it or report issues. Replacement equipment may be at our prior approval."],
+            ["§4. Damage, Loss, Theft and Reporting", "You are responsible for all damage to, loss of, or theft of the trailer and equipment, whether or not you are at fault, including weather, road conditions, vandalism, recovery, storage, Loss of Use, Diminished Value, missing equipment, and reasonable administrative expenses. If the trailer is lost, stolen, not returned, not repaired, or we reasonably elect not to repair, you are responsible for the trailer actual cash value, replacement cost, or remaining financial loss. You must report accidents, theft, damage, or loss to us and police within 24 hours."],
+            ["§5. Equipment / Replacement Cost", "You acknowledge receiving the listed equipment and replacement costs. If any listed item is lost, stolen, damaged, or not returned, you agree to pay the listed replacement cost, or cost of actual repair or replacement, whichever is greater. You had an opportunity to inspect the trailer, tires, hitch, lights, and equipment before accepting it."],
+            ["§6. Tow Vehicle and Cargo Responsibility", "You are solely responsible for confirming that your tow vehicle is legally and mechanically capable of towing the trailer and load. You are solely responsible for safe loading, weight distribution, balancing, and securing all cargo."],
+            ["§7. Prohibited Uses", "Prohibited uses include: transporting hazardous, dangerous, or illegal materials; transporting people; driving under the influence; use by anyone not listed as an Authorized Driver; false or misleading info at reservation; use outside the continental United States; overloading; towing under/through insufficient clearance; continued use when damage is likely; damage from misuse; or intent to criminally conceal, confiscate, or modify the trailer without written permission."],
+            ["§8. Charges", "You agree to pay on demand all amounts due, including rental time, taxes, traffic/toll/parking/camera citations, towing, storage, recovery, collection costs, attorney fees, 5% late payment fee if applicable, and a cleaning fee up to $500 if returned substantially less clean than rented. If we pay a toll or citation for you, a $100 administrative fee may apply to each charge. Early returns do not create a refund unless agreed in writing."],
+            ["§9. Deposit and Payment Authorization", "We may apply your deposit to any amounts owed, including our reasonable estimate of damages, administrative costs, Loss of Use, storage, and any other applicable charges. You authorize us to charge your card or payment method on file for amounts owed under this Agreement, including charges discovered after return, subject to your right to dispute them through legal routes."],
+            ["§10. Late Return", "The trailer must be returned by the agreed check-in date and time. Late returns are charged at the daily rental rate for each additional day or partial day, plus documented loss, expense, or reservation impact. If the trailer is overdue and we cannot obtain prompt return, we may seek recovery at your expense."],
+            ["§11. Cancellation, Rescheduling, No-Show", "Cancellations, rescheduling, and no-shows are governed by the booking terms provided at reservation. Unless different written terms apply, deposits or prepaid amounts may be applied to late cancellation or rescheduling fees rather than another customer. Cancellations made less than 24 hours before the scheduled rental start time may be subject to a $25 late cancellation fee. No-shows may result in forfeiture of any deposit or prepaid amounts."],
+            ["§12. GPS Tracking", "For security, recovery, and fleet management, the trailer may have GPS or other tracking technology. You consent to tracking during the rental period and agree not to remove, tamper with, disable, or obscure any device."],
+            ["§13. Insurance", "You represent that you have valid automobile liability insurance and any required coverage for towing and using the trailer. You are responsible for confirming coverage. Providing insurance information does not mean we verified coverage or accepted responsibility for any loss."],
+            ["§14. Modifications / Entire Agreement", "No item can be waived or modified except in writing signed by both parties. This Agreement is the entire agreement between you and us regarding this rental, and all prior representations or agreements are merged into it."],
+            ["§15. Waiver and Severability", "Our waiver of any breach is not a waiver of any additional breach or future performance. Accepting payment or not exercising a right does not waive any provision. You release us from consequential, special, or punitive damages related to this rental or reservation. If any provision is void or unenforceable, the remaining provisions stay valid and enforceable."],
+            ["§16. Governing Law and Venue", "This Agreement is governed by Tennessee law. Any claim or dispute related to this Agreement shall be handled in the appropriate Tennessee court in the county where Tennessee Valley Rentals LLC principally operates, unless applicable law requires otherwise."],
+            ["§17. Required Photos", "The renter is responsible for submitting clear before-rental and after-rental photos of the trailer and included equipment as requested by TVR. Photos should show the trailer's general condition, tires, lights, coupler, safety chains, jack, ramps/doors/gate, straps, tools, spare tire, and any existing damage. Failure to submit required before and after photos may delay deposit return and may result in partial or full forfeiture of the deposit if TVR cannot reasonably verify the trailer's condition at check-out or return."],
+            ["§18. Age Requirement", "Renter must be at least 25 years of age at the time of rental. We reserve the right to refuse rental to anyone who does not meet this requirement. By signing, you confirm that you are 25 years of age or older."],
+            ["§19. Acknowledgment", "By signing, you confirm that the information provided is accurate, you have read and reviewed this Agreement, you had the opportunity to ask questions before signing, and you agree to be bound by its terms."],
+          ].map(([h, b], i) => (
+            <div key={i} style={{ marginBottom: 18 }}>
+              <div style={{ font: '700 13px/1.4 "Inter", sans-serif', color: "#262626", marginBottom: 5 }}>{h}</div>
+              <p style={{ font: '300 13px/1.6 "Inter", sans-serif', color: "#3c3c3c", margin: 0 }}>{b}</p>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {!scrolledThrough && (
+        <div style={{ display: "flex", alignItems: "center", gap: 10, padding: "10px 16px", background: "#fff8e6", borderLeft: "3px solid #b88017", marginBottom: 20, font: '400 13px/1.4 "Inter", sans-serif', color: "#7a5500" }}>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polyline points="6 9 12 15 18 9"/></svg>
+          {tr.scrollToUnlock}
+        </div>
+      )}
+
+      <div style={{ border: "1px solid #e6e6e6", padding: 20, background: "#f4f6f9", opacity: scrolledThrough ? 1 : 0.4, pointerEvents: scrolledThrough ? "auto" : "none", marginBottom: 20 }}>
+        <div style={{ font: '700 11px/1 "Inter", sans-serif', letterSpacing: "1.5px", textTransform: "uppercase", color: "#262626", marginBottom: 14 }}>{tr.signatureLabel}</div>
+        <div style={{ display: "grid", gridTemplateColumns: isMobile ? "1fr" : "1fr auto 1fr", gap: 20, alignItems: "end", paddingBottom: 8 }}>
+          <div>
+            <input value={state.signature || ""} onChange={e => setState({...state, signature: e.target.value})} placeholder={state.name || tr.signaturePlaceholder}
+              style={{ width: "100%", height: 48, padding: "0 0 6px 0", background: "transparent", color: state.signature ? "#1568be" : "#9a9a9a", border: 0, borderBottom: "1px solid #262626", borderRadius: 0, font: state.signature ? '700 24px/1 "Brush Script MT", "Comic Sans MS", cursive' : '300 16px/1 "Inter", sans-serif', outline: "none" }}/>
+            <div style={{ font: '700 9px/1 "Inter", sans-serif', letterSpacing: "1.5px", textTransform: "uppercase", color: "#6b6b6b", marginTop: 8 }}>{tr.signedBy}</div>
+          </div>
+          <div style={{ width: 24 }}/>
+          <div>
+            <div style={{ height: 48, display: "flex", alignItems: "flex-end", paddingBottom: 6, font: '300 15px/1 "Inter", sans-serif', color: "#262626", borderBottom: "1px solid #262626" }}>{today}</div>
+            <div style={{ font: '700 9px/1 "Inter", sans-serif', letterSpacing: "1.5px", textTransform: "uppercase", color: "#6b6b6b", marginTop: 8 }}>{tr.dateLabel}</div>
+          </div>
+        </div>
+      </div>
+
+      <label style={{ display: "flex", alignItems: "flex-start", gap: 12, marginBottom: 32, cursor: scrolledThrough ? "pointer" : "not-allowed", opacity: scrolledThrough ? 1 : 0.4, pointerEvents: scrolledThrough ? "auto" : "none" }}>
+        <input type="checkbox" checked={!!state.agreed} onChange={e => setState({...state, agreed: e.target.checked})} style={{ width: 18, height: 18, accentColor: "#1568be", marginTop: 2 }}/>
+        <span style={{ font: '300 14px/1.55 "Inter", sans-serif', color: "#3c3c3c" }}>{tr.agreementCheckbox}</span>
+      </label>
+
+      <div style={{ borderTop: "1px solid #e6e6e6", paddingTop: 24 }}>
+        <BkButton onClick={onNext} disabled={!valid} full={isMobile}>Continue to payment →</BkButton>
+        {!valid && (
+          <div style={{ marginTop: 10, font: '300 13px/1.4 "Inter", sans-serif', color: "#9a9a9a" }}>
+            {!docsValid ? "Upload both documents to continue." : !scrolledThrough ? "Scroll through the agreement to unlock your signature." : "Sign and check the box to continue."}
+          </div>
+        )}
+      </div>
+    </StepShell>
+  );
+}
+
 /* ---------- Step shell + footer ---------- */
 function StepShell({ kicker, title, children, wide }) {
   const isMobile = useWindowWidth() < 768;
@@ -2149,6 +2362,7 @@ window.BK = {
   LangContext,
   TopBar, Stepper, OrderSummary,
   StepTrailerDates, StepCustomer, StepDocs, StepCustomerDocs, StepAgreement, StepPayment, StepAgreementPay, StepDone,
+  StepInviteComplete,
   Button: BkButton,
   TRAILERS,
 };
