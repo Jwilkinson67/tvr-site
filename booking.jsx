@@ -2176,7 +2176,9 @@ function StepInviteComplete({ state, setState, onNext }) {
     if (!scrolledThrough && el.scrollTop + el.clientHeight >= el.scrollHeight - 20) setScrolledThrough(true);
   }
 
-  const valid = docsValid && agreementDone;
+  // For admin invite bookings, only signature + checkbox are required.
+  // Docs are optional (uploaded if available), and agreement scrolling is not enforced.
+  const valid = !!state.signature && state.signature.trim().length > 2 && !!state.agreed;
 
   const [processing, setProcessing] = React.useState(false);
   const [bookingError, setBookingError] = React.useState(null);
@@ -2349,7 +2351,7 @@ function StepInviteComplete({ state, setState, onNext }) {
         </div>
       )}
 
-      <div style={{ border: "1px solid #e6e6e6", padding: 20, background: "#f4f6f9", opacity: scrolledThrough ? 1 : 0.4, pointerEvents: scrolledThrough ? "auto" : "none", marginBottom: 20 }}>
+      <div style={{ border: "1px solid #e6e6e6", padding: 20, background: "#f4f6f9", marginBottom: 20 }}>
         <div style={{ font: '700 11px/1 "Inter", sans-serif', letterSpacing: "1.5px", textTransform: "uppercase", color: "#262626", marginBottom: 14 }}>{tr.signatureLabel}</div>
         <div style={{ display: "grid", gridTemplateColumns: isMobile ? "1fr" : "1fr auto 1fr", gap: 20, alignItems: "end", paddingBottom: 8 }}>
           <div>
@@ -2365,7 +2367,7 @@ function StepInviteComplete({ state, setState, onNext }) {
         </div>
       </div>
 
-      <label style={{ display: "flex", alignItems: "flex-start", gap: 12, marginBottom: 32, cursor: scrolledThrough ? "pointer" : "not-allowed", opacity: scrolledThrough ? 1 : 0.4, pointerEvents: scrolledThrough ? "auto" : "none" }}>
+      <label style={{ display: "flex", alignItems: "flex-start", gap: 12, marginBottom: 32, cursor: "pointer" }}>
         <input type="checkbox" checked={!!state.agreed} onChange={e => setState({...state, agreed: e.target.checked})} style={{ width: 18, height: 18, accentColor: "#1568be", marginTop: 2 }}/>
         <span style={{ font: '300 14px/1.55 "Inter", sans-serif', color: "#3c3c3c" }}>{tr.agreementCheckbox}</span>
       </label>
@@ -2376,7 +2378,7 @@ function StepInviteComplete({ state, setState, onNext }) {
         </BkButton>
         {!valid && !processing && (
           <div style={{ marginTop: 10, font: '300 13px/1.4 "Inter", sans-serif', color: "#9a9a9a" }}>
-            {!docsValid ? "Upload both documents to continue." : !scrolledThrough ? "Scroll through the agreement to unlock your signature." : "Sign and check the box to continue."}
+            {!state.signature || state.signature.trim().length <= 2 ? "Sign your name above to continue." : "Check the agreement box to continue."}
           </div>
         )}
         {bookingError && (
