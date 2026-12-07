@@ -751,18 +751,39 @@ exports.handler = async (event) => {
         to: email,
         subject: "Complete your Tennessee Valley Rentals booking",
         html: `
-<div style="font-family:Arial,sans-serif;max-width:600px;margin:0 auto;padding:32px 24px;color:#1a1a1a;">
-  <h2 style="margin:0 0 8px;">Your rental is ready to book</h2>
-  <p style="color:#555;margin:0 0 24px;">Hi ${name.split(" ")[0]}, Julian has set up a rental reservation for you. Click below to complete your booking — <strong>this reservation expires in 12 hours.</strong></p>
-  <table style="width:100%;border-collapse:collapse;margin-bottom:24px;">
-    <tr><td style="padding:10px 14px;border:1px solid #e6e6e6;font-weight:700;background:#f9f9f9;">Trailer</td><td style="padding:10px 14px;border:1px solid #e6e6e6;">${trailerLabel}</td></tr>
-    <tr><td style="padding:10px 14px;border:1px solid #e6e6e6;font-weight:700;background:#f9f9f9;">Pickup</td><td style="padding:10px 14px;border:1px solid #e6e6e6;">${pickupLabel}</td></tr>
-    <tr><td style="padding:10px 14px;border:1px solid #e6e6e6;font-weight:700;background:#f9f9f9;">Return</td><td style="padding:10px 14px;border:1px solid #e6e6e6;">${dropoffLabel}</td></tr>
-  </table>
-  <a href="${bookingLink}" style="display:inline-block;background:#1568be;color:#fff;padding:14px 28px;text-decoration:none;font-weight:700;font-size:15px;border-radius:4px;">Complete My Booking</a>
-  <div style="margin-top:36px;padding-top:20px;border-top:1px solid #e6e6e6;">
-    <img src="https://rentwithtvr.com/assets/tvr-logo-footer.png" alt="Tennessee Valley Rentals" style="height:28px;width:auto;display:block;margin-bottom:8px;">
-    <p style="color:#888;font-size:13px;margin:0;">Questions? Call or text us at (423) 395-1377.<br>Tennessee Valley Rentals LLC · Ooltewah, TN</p>
+<div style="font-family:Arial,sans-serif;max-width:600px;margin:0 auto;background:#ffffff;">
+  <!-- Header -->
+  <div style="background:#1568be;padding:28px 32px;text-align:left;">
+    <img src="https://rentwithtvr.com/assets/tvr-logo-footer.png" alt="Tennessee Valley Rentals" style="height:32px;width:auto;display:block;">
+  </div>
+  <!-- Body -->
+  <div style="padding:36px 32px 28px;">
+    <p style="margin:0 0 6px;font-size:13px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:#1568be;">Booking invitation</p>
+    <h2 style="margin:0 0 16px;font-size:24px;color:#111111;line-height:1.2;">Your rental is ready to complete</h2>
+    <p style="margin:0 0 28px;font-size:15px;color:#555555;line-height:1.6;">Hi ${name.split(" ")[0]}, Julian has set up a reservation for you at Tennessee Valley Rentals. Review the details below and click the button to sign your agreement and pay — <strong style="color:#333;">this link expires in 12 hours.</strong></p>
+    <!-- Booking details -->
+    <div style="background:#f4f6f9;border-left:4px solid #1568be;padding:20px 24px;margin-bottom:28px;">
+      <div style="margin-bottom:14px;">
+        <div style="font-size:11px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:#888888;margin-bottom:3px;">Trailer</div>
+        <div style="font-size:16px;font-weight:700;color:#111111;">${trailerLabel}</div>
+      </div>
+      <div style="display:flex;gap:40px;flex-wrap:wrap;">
+        <div>
+          <div style="font-size:11px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:#888888;margin-bottom:3px;">Pickup</div>
+          <div style="font-size:15px;color:#111111;">${pickupLabel}</div>
+        </div>
+        <div>
+          <div style="font-size:11px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:#888888;margin-bottom:3px;">Return</div>
+          <div style="font-size:15px;color:#111111;">${dropoffLabel}</div>
+        </div>
+      </div>
+    </div>
+    <!-- CTA -->
+    <a href="${bookingLink}" style="display:block;background:#1568be;color:#ffffff;padding:16px 28px;text-decoration:none;font-weight:700;font-size:16px;text-align:center;letter-spacing:0.3px;">Complete My Booking →</a>
+  </div>
+  <!-- Footer -->
+  <div style="padding:20px 32px 28px;border-top:1px solid #e8e8e8;">
+    <p style="margin:0;font-size:13px;color:#999999;line-height:1.6;">Questions? Call or text <strong style="color:#555;">(423) 395-1377</strong><br>Tennessee Valley Rentals LLC · Ooltewah, TN</p>
   </div>
 </div>`,
       });
