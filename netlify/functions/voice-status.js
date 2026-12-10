@@ -2,9 +2,10 @@
  * TVR Voice Status — Netlify Function
  * <Dial> action callback from voice-screen.js, fired after the forwarded
  * call ends. Sends the caller an SMS — thank-you if answered, missed-call
- * if not.
+ * if not. Also notifies the owner on missed calls.
  *
- * Env vars: TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN, TWILIO_PHONE_NUMBER
+ * Env vars: TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN, TWILIO_PHONE_NUMBER,
+ *           OWNER_CELL_NUMBER
  */
 
 const twilio = require("twilio");
@@ -28,15 +29,23 @@ exports.handler = async (event) => {
     const message = missed
       ? "Sorry we missed your call! This is Tennessee Valley Rentals. Feel free to text us here with any questions, or reserve your trailer online in under 2 minutes at rentwithTVR.com!"
       : "Thanks for calling Tennessee Valley Rentals! Let us know if you have any questions or book online anytime at rentwithtvr.com.";
-    try {
-      await client.messages.create({
+    const tasks = [
+      client.messages.create({
         from: process.env.TWILIO_PHONE_NUMBER,
         to: caller,
         body: message,
-      });
-    } catch (e) {
-      console.error("Post-call SMS failed:", e);
+      }).catch(e => console.error("Post-call SMS failed:", e)),
+    ];
+    if (missed && process.env.OWNER_CELL_NUMBER) {
+      tasks.push(
+        client.messages.create({
+          from: process.env.TWILIO_PHONE_NUMBER,
+          to: process.env.OWNER_CELL_NUMBER,
+          body: `TVR missed call from ${caller}`,
+        }).catch(e => console.error("Owner missed-call notify failed:", e))
+      );
     }
+    await Promise.all(tasks);
   }
 
   return {
