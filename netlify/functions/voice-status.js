@@ -24,6 +24,15 @@ exports.handler = async (event) => {
   const caller = params.get("From");
   const missed = MISSED.has(dialStatus);
 
+  const callerName = params.get("CallerName") || "";
+  const city  = params.get("FromCity")  || params.get("CallerCity")  || "";
+  const state = params.get("FromState") || params.get("CallerState") || "";
+  const location = [city, state].filter(Boolean).join(", ");
+  const identity = [callerName, location].filter(Boolean).join(" — ");
+  const ownerNotice = identity
+    ? `TVR missed call from ${caller} (${identity})`
+    : `TVR missed call from ${caller}`;
+
   if (caller) {
     const client = twilio(process.env.TWILIO_ACCOUNT_SID, process.env.TWILIO_AUTH_TOKEN);
     const message = missed
@@ -41,7 +50,7 @@ exports.handler = async (event) => {
         client.messages.create({
           from: process.env.TWILIO_PHONE_NUMBER,
           to: process.env.OWNER_CELL_NUMBER,
-          body: `TVR missed call from ${caller}`,
+          body: ownerNotice,
         }).catch(e => console.error("Owner missed-call notify failed:", e))
       );
     }
