@@ -471,6 +471,7 @@ exports.handler = async (event) => {
       const twilioSid  = process.env.TWILIO_ACCOUNT_SID;
       const twilioAuth = process.env.TWILIO_AUTH_TOKEN;
       const tvrNumber  = process.env.TWILIO_PHONE_NUMBER;
+      console.log("SMS check — ownerPhone:", !!ownerPhone, "sid:", !!twilioSid, "auth:", !!twilioAuth, "from:", !!tvrNumber);
       const emailTasks = [
         sendEmail({
           to: process.env.OWNER_EMAIL,
