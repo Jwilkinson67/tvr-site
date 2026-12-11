@@ -316,24 +316,18 @@ exports.handler = async (event) => {
 
     // Admin invite bookings skip the conflict check — owner chose the dates deliberately.
     if (!couponValid) {
-      const { data: rawConflicts, error: conflictErr } = await supabase
+      const { data: conflicts, error: conflictErr } = await supabase
         .from("bookings")
-        .select("pickup, dropoff, status, created_at")
+        .select("pickup, dropoff")
         .in("trailer_id", linkedIds(trailerId))
         .lte("pickup", dropoff)
         .gte("dropoff", pickup)
-        .not("status", "in", '("cancelled","declined","completed","manual-expired")')
+        .not("status", "in", '("cancelled","declined","completed","manual-expired","manual-pending")')
         .neq("payment_intent_id", "COUPON-FREE");
 
       if (conflictErr) { console.error("Conflict check error:", conflictErr); return err(500, `Could not verify availability: ${conflictErr.message || conflictErr.code || JSON.stringify(conflictErr)}`); }
 
-      // Exclude manual-pending bookings older than 12 hours — those are expired admin invites
-      const manualExpiryCutoff = Date.now() - 12 * 60 * 60 * 1000;
-      const conflicts = (rawConflicts || []).filter(b =>
-        b.status !== "manual-pending" || new Date(b.created_at).getTime() > manualExpiryCutoff
-      );
-
-      if (conflicts.length > 0) {
+      if ((conflicts || []).length > 0) {
         return err(409, `That trailer is already booked for those dates (${conflicts[0].pickup} – ${conflicts[0].dropoff}).`);
       }
     }
