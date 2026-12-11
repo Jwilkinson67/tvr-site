@@ -325,7 +325,7 @@ exports.handler = async (event) => {
         .not("status", "in", '("cancelled","declined","completed","manual-expired","manual-pending")')
         .neq("payment_intent_id", "COUPON-FREE");
 
-      if (conflictErr) { console.error("Conflict check error:", conflictErr); return err(500, `Could not verify availability: ${conflictErr.message || conflictErr.code || JSON.stringify(conflictErr)}`); }
+      if (conflictErr) { console.error("Conflict check error:", conflictErr); return err(500, "Could not verify availability."); }
 
       if ((conflicts || []).length > 0) {
         return err(409, `That trailer is already booked for those dates (${conflicts[0].pickup} – ${conflicts[0].dropoff}).`);
@@ -471,8 +471,7 @@ exports.handler = async (event) => {
       const twilioSid  = process.env.TWILIO_ACCOUNT_SID;
       const twilioAuth = process.env.TWILIO_AUTH_TOKEN;
       const tvrNumber  = process.env.TWILIO_PHONE_NUMBER;
-      console.log("SMS check — ownerPhone:", !!ownerPhone, "sid:", !!twilioSid, "auth:", !!twilioAuth, "from:", !!tvrNumber);
-      const emailTasks = [
+const emailTasks = [
         sendEmail({
           to: process.env.OWNER_EMAIL,
           subject: `New booking — ${trailerName || trailerId} — ${pickup}`,

@@ -2219,7 +2219,7 @@ function StepInviteComplete({ state, setState, onNext }) {
     };
   }, []);
 
-  const valid = !!state.signature && state.signature.trim().length > 2 && !!state.agreed && stripeReady && cardComplete && !processing;
+  const valid = docsValid && !!state.signature && state.signature.trim().length > 2 && !!state.agreed && stripeReady && cardComplete && !processing;
 
   async function handleSubmit() {
     if (!stripeRef.current || !cardElementRef.current) return;
