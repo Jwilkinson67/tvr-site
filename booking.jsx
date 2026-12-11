@@ -2231,24 +2231,25 @@ function StepInviteComplete({ state, setState, onNext }) {
       billing_details: { name: state.name || "" },
     });
     if (error) { setCardError(error.message); setProcessing(false); return; }
-    try {
+
+    async function submitBooking(pmId, piId) {
       const res = await fetch("/.netlify/functions/book", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          action:          "book",
-          trailerId:       state.trailerId,
-          trailerName:     fleetT2?.name || state.trailerId,
-          pickup:          state.pickup,
-          dropoff:         state.dropoff,
+          action:       "book",
+          trailerId:    state.trailerId,
+          trailerName:  fleetT2?.name || state.trailerId,
+          pickup:       state.pickup,
+          dropoff:      state.dropoff,
           days,
-          paymentMethodId: paymentMethod.id,
-          rentalAmount:    rental,
-          taxAmount:       tax,
-          depositAmount:   deposit,
-          totalAmount:     totalDue,
-          sessionId:       state.sessionId,
-          docPaths:        state.docPaths || {},
+          ...(pmId ? { paymentMethodId: pmId } : { paymentIntentId: piId }),
+          rentalAmount: rental,
+          taxAmount:    tax,
+          depositAmount: deposit,
+          totalAmount:  totalDue,
+          sessionId:    state.sessionId,
+          docPaths:     state.docPaths || {},
           customer: {
             name:          state.name,
             email:         state.email,
@@ -2262,7 +2263,16 @@ function StepInviteComplete({ state, setState, onNext }) {
           },
         }),
       });
-      const result = await res.json();
+      return res.json();
+    }
+
+    try {
+      let result = await submitBooking(paymentMethod.id, null);
+      if (result.requires_action) {
+        const { paymentIntent, error: actionErr } = await stripeRef.current.handleNextAction(result.client_secret);
+        if (actionErr) { setCardError(actionErr.message); setProcessing(false); return; }
+        result = await submitBooking(null, paymentIntent.id);
+      }
       if (!result.success) { setCardError(result.error || "Booking failed. Please try again."); setProcessing(false); return; }
       setState(s => ({ ...s, bookingId: result.bookingId }));
       onNext();

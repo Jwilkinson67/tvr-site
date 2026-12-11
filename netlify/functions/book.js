@@ -283,7 +283,7 @@ exports.handler = async (event) => {
   if (body.action === "book") {
     const {
       trailerId, trailerName, pickup, dropoff, days,
-      paymentMethodId, rentalAmount, taxAmount, depositAmount, totalAmount, couponCode,
+      paymentMethodId, paymentIntentId: threeDsPaymentIntentId, rentalAmount, taxAmount, depositAmount, totalAmount, couponCode,
       sessionId, docPaths,
       customer,
     } = body;
@@ -339,52 +339,73 @@ exports.handler = async (event) => {
     let paymentIntentId = "COUPON-FREE";
 
     if (!couponValid) {
-      // Create Stripe Customer and save card for future charges
-      try {
-        const stripeCustomer = await stripe.customers.create({
-          email: customer.email,
-          name: customer.name,
-          phone: customer.phone || undefined,
-          metadata: { trailer_id: trailerId, pickup, dropoff },
-        });
-        await stripe.paymentMethods.attach(paymentMethodId, { customer: stripeCustomer.id });
-        stripeCustomerId = stripeCustomer.id;
-        stripePaymentMethodId = paymentMethodId;
-      } catch (custErr) {
-        console.error("Stripe customer creation failed (non-fatal):", custErr);
-      }
+      if (threeDsPaymentIntentId) {
+        // 3DS completed on the client — verify the payment intent is authorized
+        let pi;
+        try {
+          pi = await stripe.paymentIntents.retrieve(threeDsPaymentIntentId);
+        } catch (e) {
+          console.error("Stripe retrieve error:", e);
+          return err(402, "Could not verify payment. Please try again.");
+        }
+        if (!["requires_capture", "succeeded"].includes(pi.status)) {
+          return err(402, "Payment not authorized. Please try again.");
+        }
+        paymentIntentId       = pi.id;
+        stripeCustomerId      = pi.customer        || null;
+        stripePaymentMethodId = pi.payment_method  || null;
+      } else {
+        // Create Stripe Customer and save card for future charges
+        try {
+          const stripeCustomer = await stripe.customers.create({
+            email: customer.email,
+            name: customer.name,
+            phone: customer.phone || undefined,
+            metadata: { trailer_id: trailerId, pickup, dropoff },
+          });
+          await stripe.paymentMethods.attach(paymentMethodId, { customer: stripeCustomer.id });
+          stripeCustomerId = stripeCustomer.id;
+          stripePaymentMethodId = paymentMethodId;
+        } catch (custErr) {
+          console.error("Stripe customer creation failed (non-fatal):", custErr);
+        }
 
-      // Authorize card — manual capture so charge only happens on owner approval
-      let paymentIntent;
-      try {
-        paymentIntent = await stripe.paymentIntents.create({
-          amount: Math.round(chargeAmount * 100),
-          currency: "usd",
-          customer: stripeCustomerId || undefined,
-          payment_method: paymentMethodId,
-          payment_method_types: ["card"],
-          capture_method: "manual",
-          confirm: true,
-          description: `TVR deposit — ${trailerId} ${pickup} → ${dropoff}`,
-          receipt_email: customer.email,
-          metadata: {
-            trailer_id: trailerId,
-            pickup,
-            dropoff,
-            customer_name: customer.name,
-            customer_phone: customer.phone || "",
-          },
-        });
-      } catch (stripeErr) {
-        console.error("Stripe error:", stripeErr);
-        return err(402, stripeErr.message || "Card was declined.");
-      }
+        // Authorize card — manual capture so charge only happens on owner approval
+        let paymentIntent;
+        try {
+          paymentIntent = await stripe.paymentIntents.create({
+            amount: Math.round(chargeAmount * 100),
+            currency: "usd",
+            customer: stripeCustomerId || undefined,
+            payment_method: paymentMethodId,
+            payment_method_types: ["card"],
+            capture_method: "manual",
+            confirm: true,
+            description: `TVR deposit — ${trailerId} ${pickup} → ${dropoff}`,
+            receipt_email: customer.email,
+            metadata: {
+              trailer_id: trailerId,
+              pickup,
+              dropoff,
+              customer_name: customer.name,
+              customer_phone: customer.phone || "",
+            },
+          });
+        } catch (stripeErr) {
+          console.error("Stripe error:", stripeErr);
+          return err(402, stripeErr.message || "Card was declined.");
+        }
 
-      if (!["requires_capture", "succeeded"].includes(paymentIntent.status)) {
-        return err(402, `Payment status: ${paymentIntent.status}. Please try again.`);
-      }
+        if (paymentIntent.status === "requires_action") {
+          return ok({ requires_action: true, client_secret: paymentIntent.client_secret, payment_intent_id: paymentIntent.id });
+        }
 
-      paymentIntentId = paymentIntent.id;
+        if (!["requires_capture", "succeeded"].includes(paymentIntent.status)) {
+          return err(402, `Payment status: ${paymentIntent.status}. Please try again.`);
+        }
+
+        paymentIntentId = paymentIntent.id;
+      }
     }
 
     // Save booking to Supabase
