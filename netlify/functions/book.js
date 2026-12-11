@@ -325,7 +325,7 @@ exports.handler = async (event) => {
         .not("status", "in", '("cancelled","declined","completed","manual-expired")')
         .neq("payment_intent_id", "COUPON-FREE");
 
-      if (conflictErr) { console.error("Conflict check error:", conflictErr); return err(500, "Could not verify availability."); }
+      if (conflictErr) { console.error("Conflict check error:", conflictErr); return err(500, `Could not verify availability: ${conflictErr.message || conflictErr.code || JSON.stringify(conflictErr)}`); }
 
       // Exclude manual-pending bookings older than 12 hours — those are expired admin invites
       const manualExpiryCutoff = Date.now() - 12 * 60 * 60 * 1000;
