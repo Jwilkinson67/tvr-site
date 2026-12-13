@@ -15,7 +15,7 @@ const supabase = createClient(
   process.env.SUPABASE_SERVICE_KEY
 );
 
-const REVIEW_URL = "https://g.page/r/CWniJIMNhoVzEAI/review";
+const REVIEW_URL = "https://g.page/r/CWniJIMNhoVzEBM/review";
 const SMS_BODY = `Hey, this is Julian with Tennessee Valley Rentals! You recently rented from us and we'd love your feedback. Leave us a quick Google review and mention it at your next booking for $10 off: ${REVIEW_URL}`;
 
 function authError() {

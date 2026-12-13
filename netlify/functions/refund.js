@@ -40,7 +40,7 @@ async function sendReviewEmail(booking) {
     </p>
 
     <div style="text-align:center;margin:32px 0;">
-      <a href="https://g.page/r/CWniJIMNhoVzEAI/review"
+      <a href="https://g.page/r/CWniJIMNhoVzEBM/review"
         style="background:#1568be;color:#fff;padding:16px 36px;text-decoration:none;font-weight:700;font-size:15px;display:inline-block;">
         ⭐ Leave Us a Google Review
       </a>
@@ -241,7 +241,7 @@ exports.handler = async (event) => {
       try {
         const smsText = amount < maxRefund
           ? `Tennessee Valley Rentals: Your deposit refund of $${amount.toFixed(2)} has been issued (${`$${(maxRefund - amount).toFixed(2)} withheld for fees/damages`}). Funds typically appear within 5–10 business days.`
-          : `Tennessee Valley Rentals: Your $${amount.toFixed(2)} deposit refund has been issued. Funds typically appear within 5–10 business days. Leave us a Google review and get $10 off your next rental — just show us the review at pickup: https://g.page/r/CWniJIMNhoVzEAI/review`;
+          : `Tennessee Valley Rentals: Your $${amount.toFixed(2)} deposit refund has been issued. Funds typically appear within 5–10 business days. Leave us a Google review and get $10 off your next rental — just show us the review at pickup: https://g.page/r/CWniJIMNhoVzEBM/review`;
         await twilio(process.env.TWILIO_ACCOUNT_SID, process.env.TWILIO_AUTH_TOKEN).messages.create({
           from: process.env.TWILIO_PHONE_NUMBER,
           to: booking.customer_phone,

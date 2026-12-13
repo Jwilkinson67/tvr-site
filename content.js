@@ -324,7 +324,7 @@ window.TVR_CONTENT = {
       photo: "assets/David Myers.png",
     },
   ],
-  googleReviewUrl: "https://g.page/r/CWniJIMNhoVzEAI/review",
+  googleReviewUrl: "https://g.page/r/CWniJIMNhoVzEBM/review",
   totalReviews: 11,
 
 };
