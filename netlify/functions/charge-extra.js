@@ -634,6 +634,46 @@ exports.handler = async (event) => {
     return ok({ success: true, paymentIntentId: paymentIntent.id, amount, customer: booking.customer_name, email: booking.customer_email });
   }
 
+  // issue a refund directly via Stripe, then update the booking total
+  if (body.action === "issue-refund") {
+    const { bookingId, refundAmountDollars, note } = body;
+    if (!bookingId || !refundAmountDollars) return err(400, "bookingId and refundAmountDollars are required.");
+    const refund = parseFloat(refundAmountDollars);
+    if (isNaN(refund) || refund <= 0) return err(400, "Invalid refund amount.");
+
+    const { data: booking, error: lookupErr } = await supabase
+      .from("bookings").select("id, payment_intent_id, total_charged, customer_name, customer_phone").eq("id", bookingId).single();
+    if (lookupErr || !booking) return err(404, "Booking not found.");
+    if (!booking.payment_intent_id || booking.payment_intent_id === "COUPON-FREE") return err(400, "No card payment on file for this booking.");
+
+    try {
+      await stripe.refunds.create({
+        payment_intent: booking.payment_intent_id,
+        amount: Math.round(refund * 100),
+        metadata: { booking_id: bookingId, note: note || "" },
+      });
+    } catch (e) {
+      console.error("Stripe refund failed:", e);
+      return err(402, e.message || "Stripe refund failed.");
+    }
+
+    const newTotal = Math.max(0, parseFloat(booking.total_charged || 0) - refund);
+    await supabase.from("bookings").update({ total_charged: newTotal }).eq("id", bookingId);
+
+    if (booking.customer_phone) {
+      try {
+        const twilio = require("twilio");
+        await twilio(process.env.TWILIO_ACCOUNT_SID, process.env.TWILIO_AUTH_TOKEN).messages.create({
+          from: process.env.TWILIO_PHONE_NUMBER,
+          to: booking.customer_phone,
+          body: `Tennessee Valley Rentals: A refund of $${refund.toFixed(2)} has been issued to your card${note ? ` (${note})` : ""}. Funds typically appear within 5–10 business days.`,
+        });
+      } catch (e) { console.error("Refund SMS failed:", e); }
+    }
+
+    return ok({ success: true, bookingId, refund, newTotal });
+  }
+
   // record a refund (issue in Stripe first, then call this)
   if (body.action === "record-refund") {
     const { bookingId, refundAmountDollars } = body;

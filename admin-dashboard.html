@@ -320,10 +320,10 @@
       </div>
     </div>
 
-    <!-- ── Record refund ── -->
+    <!-- ── Issue refund ── -->
     <div class="card">
-      <div class="card-title">Record Refund</div>
-      <div class="hint" style="margin-bottom:16px;">Issue the refund in Stripe first, then record it here to keep dashboard totals accurate.</div>
+      <div class="card-title">Issue Refund</div>
+      <div class="hint" style="margin-bottom:16px;">Processes the refund in Stripe and notifies the customer by text. Use for rental refunds or additional deposit returns after a booking is completed.</div>
       <div id="refund-alert" style="display:none;margin-bottom:16px;"></div>
       <div class="row">
         <div class="field">
@@ -335,9 +335,13 @@
           <input type="number" id="refund-amount" placeholder="0.00" min="0.01" step="0.01">
         </div>
       </div>
+      <div class="field" style="margin-bottom:16px;">
+        <label for="refund-note">Note to customer (optional)</label>
+        <input type="text" id="refund-note" placeholder="e.g. Partial rental refund for equipment issue">
+      </div>
       <div style="display:flex;gap:12px;align-items:center;">
-        <button class="btn-primary" onclick="submitRefund()" style="width:auto;padding:12px 24px;background:#b5212b;">Record Refund</button>
-        <span id="refund-spinner" style="display:none;color:#6b6b6b;font-size:13px;">Saving…</span>
+        <button class="btn-primary" onclick="submitRefund()" style="width:auto;padding:12px 24px;background:#b5212b;">Issue Refund</button>
+        <span id="refund-spinner" style="display:none;color:#6b6b6b;font-size:13px;">Processing…</span>
       </div>
     </div>
 
@@ -1041,20 +1045,22 @@
   async function submitRefund() {
     const bookingId = document.getElementById("refund-booking-id").value.trim().toUpperCase();
     const amount    = parseFloat(document.getElementById("refund-amount").value);
+    const note      = document.getElementById("refund-note").value.trim();
     const alertEl   = document.getElementById("refund-alert");
     const spinner   = document.getElementById("refund-spinner");
     alertEl.style.display = "none";
     if (!bookingId) { alertEl.className = "alert alert-error"; alertEl.textContent = "Please enter a booking ID."; alertEl.style.display = "block"; return; }
     if (!amount || amount <= 0) { alertEl.className = "alert alert-error"; alertEl.textContent = "Please enter a valid amount."; alertEl.style.display = "block"; return; }
-    if (!confirm("Record a $" + amount.toFixed(2) + " refund for " + bookingId + "?\n\nMake sure you've already issued this refund in Stripe.")) return;
+    if (!confirm("Issue a $" + amount.toFixed(2) + " refund for " + bookingId + "?\n\nThis will charge back the customer's card immediately.")) return;
     spinner.style.display = "inline";
     try {
-      const result = await callApi({ action: "record-refund", bookingId, refundAmountDollars: amount });
+      const result = await callApi({ action: "issue-refund", bookingId, refundAmountDollars: amount, note });
       alertEl.className = "alert alert-success";
-      alertEl.textContent = "✓ Refund of $" + amount.toFixed(2) + " recorded for " + bookingId + ". New total: $" + result.newTotal.toFixed(2);
+      alertEl.textContent = "✓ $" + amount.toFixed(2) + " refunded for " + bookingId + ". Customer notified by text.";
       alertEl.style.display = "block";
       document.getElementById("refund-booking-id").value = "";
       document.getElementById("refund-amount").value = "";
+      document.getElementById("refund-note").value = "";
       loadBookings();
     } catch (e) {
       alertEl.className = "alert alert-error"; alertEl.textContent = "Error: " + e.message; alertEl.style.display = "block";
