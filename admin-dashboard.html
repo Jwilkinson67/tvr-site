@@ -831,6 +831,8 @@
         : "";
       const cancelItem = (b.status === "pending" || b.status === "manual-pending")
         ? "<button class='m-danger' onclick=\"cancelBooking('" + b.id + "');closeDrops()\"><span class='dot' style='background:#b5212b'></span>Cancel booking</button>"
+        : (b.status === "approved")
+        ? "<button class='m-danger' onclick=\"cancelApprovedBooking('" + b.id + "','" + b.customer_name.replace(/'/g, "\\'") + "'," + parseFloat(b.total_charged || b.deposit_amount || 0).toFixed(2) + ");closeDrops()\"><span class='dot' style='background:#b5212b'></span>Cancel &amp; refund</button>"
         : "";
       const selectItem = "<button" + (hasCard ? "" : " disabled style='opacity:.45;cursor:not-allowed'") + " onclick=\"selectBooking('" + b.id + "');closeDrops()\"><span class='dot' style='background:#1568be'></span>" + (hasCard ? "Select for charge" : "No card on file") + "</button>";
       const actionsDropdown =
@@ -959,6 +961,17 @@
     if (!confirm("Cancel booking " + id + "? This will release any card authorization and cannot be undone.")) return;
     try {
       await callApi({ action: "cancel-booking", bookingId: id });
+      loadBookings();
+    } catch (e) {
+      alert("Error: " + e.message);
+    }
+  }
+
+  async function cancelApprovedBooking(id, name, total) {
+    if (!confirm("Cancel & refund " + id + " for " + name + "?\n\nThis will issue a full refund of $" + parseFloat(total).toFixed(2) + " to their card and email + text them. This cannot be undone.")) return;
+    try {
+      await callApi({ action: "cancel-approved", bookingId: id });
+      alert("Done — booking cancelled and $" + parseFloat(total).toFixed(2) + " refunded. Customer has been notified.");
       loadBookings();
     } catch (e) {
       alert("Error: " + e.message);

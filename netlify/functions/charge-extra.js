@@ -529,6 +529,79 @@ exports.handler = async (event) => {
     return ok({ bookingId, customerUrl });
   }
 
+  // cancel an approved booking: full refund + notify customer
+  if (body.action === "cancel-approved") {
+    const { bookingId } = body;
+    if (!bookingId) return err(400, "bookingId is required.");
+
+    const { data: booking, error: lookupErr } = await supabase
+      .from("bookings").select("*").eq("id", bookingId).single();
+    if (lookupErr || !booking) return err(404, "Booking not found.");
+    if (booking.status !== "approved") return err(400, "Booking is not in approved status.");
+
+    const total = parseFloat(booking.total_charged || booking.deposit_amount || 0);
+
+    if (booking.payment_intent_id && !booking.payment_intent_id.startsWith("COUPON-")) {
+      try {
+        await stripe.refunds.create({
+          payment_intent: booking.payment_intent_id,
+          reason: "requested_by_customer",
+          metadata: { booking_id: bookingId, cancelled_by: "owner-dashboard" },
+        });
+      } catch (e) {
+        console.error("Stripe refund failed on cancel-approved:", e);
+        return err(402, e.message || "Stripe refund failed.");
+      }
+    }
+
+    await supabase.from("bookings").update({ status: "cancelled" }).eq("id", bookingId);
+
+    // Email customer
+    if (booking.customer_email) {
+      const firstName = (booking.customer_name || "").split(" ")[0] || "there";
+      const html = `<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"></head>
+<body style="margin:0;padding:0;background:#f6f7f9;font-family:Arial,sans-serif;color:#262626;">
+<div style="max-width:600px;margin:0 auto;background:#fff;">
+  <div style="background:#1568be;padding:24px 32px;">
+    <div style="color:#fff;font-size:22px;font-weight:700;">Tennessee Valley Rentals LLC</div>
+    <div style="color:#a8c8f0;font-size:13px;margin-top:4px;letter-spacing:1px;text-transform:uppercase;">Booking Cancellation</div>
+  </div>
+  <div style="padding:32px;">
+    <h2 style="margin:0 0 16px;font-size:24px;">Hi ${firstName},</h2>
+    <p style="color:#3c3c3c;line-height:1.6;margin:0 0 16px;">Your reservation for the <strong>${booking.trailer_name || booking.trailer_id}</strong> on <strong>${booking.pickup}</strong> has been cancelled.</p>
+    <p style="color:#3c3c3c;line-height:1.6;margin:0 0 24px;">A full refund of <strong>$${total.toFixed(2)}</strong> has been issued to your card. Depending on your bank, funds typically appear within 5–10 business days.</p>
+    <div style="background:#f4f6f9;padding:20px;margin-bottom:24px;">
+      <div style="font-size:16px;font-weight:700;color:#262626;">Questions? Call or text (423) 395-1377</div>
+      <div style="font-size:13px;color:#6b6b6b;margin-top:4px;">We'd love to get you rescheduled when the time is right.</div>
+    </div>
+    <p style="color:#6b6b6b;font-size:13px;">Tennessee Valley Rentals LLC &middot; Ooltewah, TN<br>Booking ID: ${bookingId}</p>
+  </div>
+</div></body></html>`;
+      try {
+        await sendEmail({
+          to: booking.customer_email,
+          subject: `Your TVR reservation has been cancelled — ${booking.trailer_name || booking.trailer_id}, ${booking.pickup}`,
+          html,
+        });
+      } catch (e) { console.error("Cancellation email failed:", e); }
+    }
+
+    // Text customer
+    if (booking.customer_phone) {
+      try {
+        const twilio = require("twilio");
+        await twilio(process.env.TWILIO_ACCOUNT_SID, process.env.TWILIO_AUTH_TOKEN).messages.create({
+          from: process.env.TWILIO_PHONE_NUMBER,
+          to: booking.customer_phone,
+          body: `Tennessee Valley Rentals: Your reservation (${bookingId}) has been cancelled and a full refund of $${total.toFixed(2)} issued to your card. Funds typically appear within 5–10 business days. Questions? Call or text (423) 395-1377.`,
+        });
+      } catch (e) { console.error("Cancellation SMS failed:", e); }
+    }
+
+    return ok({ success: true, bookingId, refund: total });
+  }
+
   // cancel a booking and release any Stripe authorization
   if (body.action === "cancel-booking") {
     const { bookingId } = body;
