@@ -98,7 +98,7 @@ window.TVR_CONTENT = {
         "assets/fleet/Liberty-car-hauler-straps-20ft.jpg",
       ],
       photoScale: 1,
-      daily:     90,
+      daily:     100,
       weekly:    500,
       deposit:   50,
       kickerLong:"Liberty",
