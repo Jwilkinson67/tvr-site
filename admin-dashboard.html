@@ -788,6 +788,7 @@
 
     var totalCollected = 0, totalDeposits = 0, totalTax = 0;
     filtered.forEach(function(b) {
+      if (b.status !== "approved" && b.status !== "completed") return;
       totalCollected += parseFloat(b.total_charged || 0);
       totalDeposits  += parseFloat(b.deposit_amount || 0);
       totalTax       += parseFloat(b.tax_amount || 0);
