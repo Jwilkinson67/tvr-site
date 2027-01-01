@@ -121,7 +121,7 @@ window.TVR_CONTENT = {
       detailTagline: "Hydraulic tilt deck · electric winch · no ramps needed. Ideal for equipment, vehicles, materials, and oversized loads up to 14,000 lb.",
       photo:     "assets/fleet/deckover-tilt-22ft.webp",
       photoScale: 1,
-      daily:     150,
+      daily:     160,
       weekly:    750,
       deposit:   150,
       contactOnly: true,
