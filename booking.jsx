@@ -81,7 +81,7 @@ const TRANSLATIONS = {
     hitchYes: "Yes — I have the right hitch ball", hitchNo: "No — I will use TVR's",
     brakeQuestion: "Trailer brake controller?", brakeHint: "Tennessee law requires trailer brakes on trailers over 1,500 lbs — both TVR trailers exceed this",
     brakeYes: "Yes — my vehicle has a trailer brake controller", brakeNo: "No — I will use TVR's brake controller",
-    tripPurpose: "What are you hauling?", tripPurposePlaceholder: "2012 Ford Mustang V8",
+    tripPurpose: "What are you hauling?", tripPurposePlaceholder: "2012 Ford Mustang V8", tripPurposeHint: "Used to confirm towing capacity",
     marketingOptIn: "Send me occasional deals and reminders from TVR", optional: "(optional)",
     continueUploadDocs: "Continue · upload documents",
     step3Title: "Upload documents", step3Kicker: "STEP 3 · ID & INSURANCE",
@@ -165,7 +165,7 @@ const TRANSLATIONS = {
     hitchYes: "Sí — tengo la bola de enganche correcta", hitchNo: "No — usaré la de TVR",
     brakeQuestion: "¿Controlador de frenos de remolque?", brakeHint: "La ley de Tennessee requiere frenos en remolques de más de 1,500 lbs — ambos remolques de TVR superan este límite",
     brakeYes: "Sí — mi vehículo tiene controlador de frenos de remolque", brakeNo: "No — usaré el controlador de frenos de TVR",
-    tripPurpose: "¿Qué va a transportar?", tripPurposePlaceholder: "2012 Ford Mustang V8",
+    tripPurpose: "¿Qué va a transportar?", tripPurposePlaceholder: "2012 Ford Mustang V8", tripPurposeHint: "Para confirmar capacidad de remolque",
     marketingOptIn: "Envíenme ofertas y recordatorios ocasionales de TVR", optional: "(opcional)",
     continueUploadDocs: "Continuar · subir documentos",
     step3Title: "Subir documentos", step3Kicker: "PASO 3 · ID Y SEGURO",
@@ -793,7 +793,7 @@ function StepCustomer({ state, setState, onNext, onBack }) {
           <Select value={state.brakeController || ""} onChange={v => setState({...state, brakeController: v})}
             options={[{value: "Yes — 7-way plug & built-in brake controller", label: tr.brakeYes}, {value: "No — 7-way plug, no built-in brake controller", label: tr.brakeNo}]}/>
         </Field>}
-        <Field label={tr.tripPurpose}>
+        <Field label={tr.tripPurpose} hint={tr.tripPurposeHint}>
           <Input value={state.purpose} onChange={v => setState({...state, purpose: v})} placeholder={tr.tripPurposePlaceholder}/>
         </Field>
       </div>
@@ -1114,7 +1114,7 @@ function StepCustomerDocs({ state, setState, onNext, onBack }) {
           <Select value={state.brakeController || ""} onChange={v => setState({...state, brakeController: v})}
             options={[{value: "Yes — 7-way plug & built-in brake controller", label: tr.brakeYes}, {value: "No — 7-way plug, no built-in brake controller", label: tr.brakeNo}]}/>
         </Field>}
-        <Field label={tr.tripPurpose}>
+        <Field label={tr.tripPurpose} hint={tr.tripPurposeHint}>
           <Input value={state.purpose} onChange={v => setState({...state, purpose: v})} placeholder={tr.tripPurposePlaceholder}/>
         </Field>
       </div>
