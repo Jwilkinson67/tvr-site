@@ -72,8 +72,11 @@ const TRANSLATIONS = {
     step2Title: "Tell us about you", step2Kicker: "STEP 2 · CUSTOMER INFO",
     fullName: "Full name", fullNameHint: "As shown on your driver's license",
     email: "Email", phone: "Phone", address: "Address", addressPlaceholder: "123 Main St, Chattanooga, TN",
-    towVehicle: "Tow vehicle", towVehicleHint: "Year, make, model — used to confirm towing capacity",
-    towVehiclePlaceholder: "2021 Ford F-150",
+    towVehicleSection: "Tow vehicle", towVehicleHint: "Used to confirm towing capacity",
+    towYear: "Year", towYearPlaceholder: "2021",
+    towMake: "Make", towMakePlaceholder: "Ford",
+    towModel: "Model", towModelPlaceholder: "F-150",
+    towEngine: "Engine", towEnginePlaceholder: "3.5L EcoBoost V6",
     hitchQuestion: "Do you have a 2-5/16 inch hitch ball?", hitchHint: "All TVR trailers require a 2-5/16 inch ball coupler",
     hitchYes: "Yes — I have the right hitch ball", hitchNo: "No — I will use TVR's",
     brakeQuestion: "Does your vehicle have a built-in trailer brake controller?", brakeHint: "Tennessee law requires trailer brakes on trailers over 1,500 lbs — both TVR trailers exceed this",
@@ -153,8 +156,11 @@ const TRANSLATIONS = {
     step2Title: "Cuéntenos sobre usted", step2Kicker: "PASO 2 · INFORMACIÓN DEL CLIENTE",
     fullName: "Nombre completo", fullNameHint: "Tal como aparece en su licencia de conducir",
     email: "Correo electrónico", phone: "Teléfono", address: "Dirección", addressPlaceholder: "123 Main St, Chattanooga, TN",
-    towVehicle: "Vehículo de remolque", towVehicleHint: "Año, marca, modelo — para confirmar capacidad de remolque",
-    towVehiclePlaceholder: "2021 Ford F-150",
+    towVehicleSection: "Vehículo de remolque", towVehicleHint: "Para confirmar capacidad de remolque",
+    towYear: "Año", towYearPlaceholder: "2021",
+    towMake: "Marca", towMakePlaceholder: "Ford",
+    towModel: "Modelo", towModelPlaceholder: "F-150",
+    towEngine: "Motor", towEnginePlaceholder: "3.5L EcoBoost V6",
     hitchQuestion: "¿Tiene una bola de enganche de 2-5/16 pulgadas?", hitchHint: "Todos los remolques de TVR requieren una bola de 2-5/16 pulgadas",
     hitchYes: "Sí — tengo la bola de enganche correcta", hitchNo: "No — usaré la de TVR",
     brakeQuestion: "¿Su vehículo tiene un controlador de frenos de remolque integrado?", brakeHint: "La ley de Tennessee requiere frenos en remolques de más de 1,500 lbs — ambos remolques de TVR superan este límite",
@@ -748,8 +754,16 @@ function StepCustomer({ state, setState, onNext, onBack }) {
   const { lang } = useLang();
   const tr = TRANSLATIONS[lang];
   const noTow = !!TRAILERS[state.trailerId]?.noTow;
+  const towValid = state.towYear && state.towMake && state.towModel && state.towEngine;
   const valid = state.name && state.email && state.phone && state.address &&
-    (noTow || (state.tow && state.hitch && state.brakeController));
+    (noTow || (towValid && state.hitch && state.brakeController));
+  function setTowPart(key, val) {
+    setState(s => {
+      const updated = { ...s, [key]: val };
+      updated.tow = [updated.towYear, updated.towMake, updated.towModel, updated.towEngine].filter(Boolean).join(" ");
+      return updated;
+    });
+  }
   return (
     <StepShell title={tr.step2Title} kicker={tr.step2Kicker}>
       <div style={{ display: "grid", gridTemplateColumns: isMobile ? "1fr" : "1fr 1fr", gap: 20, marginBottom: 32 }}>
@@ -765,9 +779,12 @@ function StepCustomer({ state, setState, onNext, onBack }) {
         <Field label={tr.address} style={{ gridColumn: isMobile ? "1" : "1 / -1" }}>
           <AddressAutocomplete state={state} setState={setState}/>
         </Field>
-        {!noTow && <Field label={tr.towVehicle} hint={tr.towVehicleHint}>
-          <Input value={state.tow} onChange={v => setState({...state, tow: v})} placeholder={tr.towVehiclePlaceholder}/>
-        </Field>}
+        {!noTow && <>
+          <Field label={tr.towYear}><Input value={state.towYear||""} onChange={v => setTowPart("towYear", v)} placeholder={tr.towYearPlaceholder}/></Field>
+          <Field label={tr.towMake}><Input value={state.towMake||""} onChange={v => setTowPart("towMake", v)} placeholder={tr.towMakePlaceholder}/></Field>
+          <Field label={tr.towModel}><Input value={state.towModel||""} onChange={v => setTowPart("towModel", v)} placeholder={tr.towModelPlaceholder}/></Field>
+          <Field label={tr.towEngine} hint={tr.towVehicleHint}><Input value={state.towEngine||""} onChange={v => setTowPart("towEngine", v)} placeholder={tr.towEnginePlaceholder}/></Field>
+        </>}
         {!noTow && <Field label={tr.hitchQuestion} hint={tr.hitchHint}>
           <Select value={state.hitch} onChange={v => setState({...state, hitch: v})}
             options={[{value: "Yes — I have the right hitch ball", label: tr.hitchYes}, {value: "No — I will use TVR's", label: tr.hitchNo}]}/>
@@ -965,8 +982,16 @@ function StepCustomerDocs({ state, setState, onNext, onBack }) {
   ];
 
   const noTow2 = !!TRAILERS[state.trailerId]?.noTow;
+  const towValid2 = state.towYear && state.towMake && state.towModel && state.towEngine;
   const customerValid = state.name && state.email && state.phone && state.address &&
-    (noTow2 || (state.tow && state.hitch && state.brakeController));
+    (noTow2 || (towValid2 && state.hitch && state.brakeController));
+  function setTowPart2(key, val) {
+    setState(s => {
+      const updated = { ...s, [key]: val };
+      updated.tow = [updated.towYear, updated.towMake, updated.towModel, updated.towEngine].filter(Boolean).join(" ");
+      return updated;
+    });
+  }
   const docsValid     = docs.every(d => state.docs?.[d.id] && state.docs[d.id].status !== "uploading");
   const valid         = customerValid && docsValid;
 
@@ -1075,9 +1100,12 @@ function StepCustomerDocs({ state, setState, onNext, onBack }) {
         <Field label={tr.address} style={{ gridColumn: isMobile ? "1" : "1 / -1" }}>
           <AddressAutocomplete key={addressKey} state={state} setState={setState}/>
         </Field>
-        {!noTow2 && <Field label={tr.towVehicle} hint={tr.towVehicleHint}>
-          <Input value={state.tow} onChange={v => setState({...state, tow: v})} placeholder={tr.towVehiclePlaceholder}/>
-        </Field>}
+        {!noTow2 && <>
+          <Field label={tr.towYear}><Input value={state.towYear||""} onChange={v => setTowPart2("towYear", v)} placeholder={tr.towYearPlaceholder}/></Field>
+          <Field label={tr.towMake}><Input value={state.towMake||""} onChange={v => setTowPart2("towMake", v)} placeholder={tr.towMakePlaceholder}/></Field>
+          <Field label={tr.towModel}><Input value={state.towModel||""} onChange={v => setTowPart2("towModel", v)} placeholder={tr.towModelPlaceholder}/></Field>
+          <Field label={tr.towEngine} hint={tr.towVehicleHint}><Input value={state.towEngine||""} onChange={v => setTowPart2("towEngine", v)} placeholder={tr.towEnginePlaceholder}/></Field>
+        </>}
         {!noTow2 && <Field label={tr.hitchQuestion} hint={tr.hitchHint}>
           <Select value={state.hitch} onChange={v => setState({...state, hitch: v})}
             options={[{value: "Yes — I have the right hitch ball", label: tr.hitchYes}, {value: "No — I will use TVR's", label: tr.hitchNo}]}/>
